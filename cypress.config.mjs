@@ -91,7 +91,9 @@ export default defineConfig({
         },
       });
       on("before:browser:launch", (browser = {}, launchOptions) => {
-        if (browser.name === "chrome") {
+        // Match on family: CI's pinned Chrome for Testing reports its name
+        // as "chrome-for-testing", not "chrome".
+        if (browser.family === "chromium" && browser.name !== "electron") {
           console.log("Applying Chrome launch options");
           launchOptions.args.push("--enable-features=SharedArrayBuffer");
           launchOptions.args.push("--disable-site-isolation-trials");
