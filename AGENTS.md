@@ -94,6 +94,10 @@ yarn exec cypress open
 - Lint: `yarn lint` (runs ESLint on `src/` and `cypress/`).
 - Cypress e2e requires the dev server to be running first (`yarn start`).
 
+## Skills
+- Create project skills in `.agents/skills/<skill-name>/SKILL.md`, the shared home every agent reads.
+- `.claude/skills` is a symlink to `.agents/skills` so Claude Code loads the same skills. Do not replace it with a real folder.
+
 ## Further Reading (relative links)
 - `README.md`
 - `docs/WebComponent.md`
