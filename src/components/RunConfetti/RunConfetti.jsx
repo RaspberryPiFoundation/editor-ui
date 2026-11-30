@@ -4,7 +4,8 @@ import "../../assets/stylesheets/RunConfetti.scss?inline";
 
 export const CONFETTI_DURATION_MS = 20000;
 const PIECE_COUNT = 150;
-const COLOURS = ["raspberry", "yellow", "teal", "orange", "purple", "blue"];
+// Shades of the design system's pink (raspberry) palette.
+const PINK_SHADES = [400, 500, 600, 800];
 
 const random = (min, max) => min + Math.random() * (max - min);
 
@@ -16,7 +17,7 @@ const makePieces = () =>
     "--duration": `${random(3, 6)}s`,
     // Negative delays start pieces mid-fall so the screen fills immediately.
     "--delay": `${random(-6, 0)}s`,
-    "--colour": `var(--rpf-${COLOURS[Math.floor(random(0, COLOURS.length))]}-600)`,
+    "--colour": `var(--rpf-raspberry-${PINK_SHADES[Math.floor(random(0, PINK_SHADES.length))]})`,
   }));
 
 // Celebrates Python runs with full-screen confetti that clears after 20s.
