@@ -45,6 +45,7 @@ const RunConfetti = () => {
 
   return (
     <div
+      key={burst}
       className="run-confetti"
       data-testid="run-confetti"
       aria-hidden="true"
