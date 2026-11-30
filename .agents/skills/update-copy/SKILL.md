@@ -54,6 +54,10 @@ them. Don't edit until confirmed. Also raise:
 - **Tag count changes:** other locales keep the old `Trans` tags until Crowdin
   syncs, so they may show old wording without its link.
 
+Once confirmed, give the UI location (as in step 6) and remind the user that
+now is the time for "before" screenshots (desktop and mobile), while the old
+copy shows. Don't wait for them.
+
 ## 4. Make the change
 
 - Edit only `public/translations/en.json`; Crowdin overwrites other locales.
@@ -94,7 +98,9 @@ The user runs the dev server. For each changed string give:
 - the state that shows it (an error, a sidebar panel, a setting)
 - where to look and any layout risk (much longer text, an empty gap)
 
-Wait for the user to confirm.
+Wait for the user to confirm, and remind them that this is the time for
+"after" screenshots (desktop and mobile). Never copy screenshots into the
+repo.
 
 ## 7. Commit and draft PR (only when asked)
 
@@ -105,8 +111,11 @@ Wait for the user to confirm.
 - PR description: link `owner/repo#number`, where the change shows, only
   `en.json` edited (Crowdin does the rest), any renames, references left out
   on purpose. Don't touch `CHANGELOG.md`.
-- End with an empty `## Screenshots` section (desktop and mobile, before and
-  after) and remind the user to fill it in; Macroscope needs it to approve.
+- Offer to end with a `## Screenshots` before/after table (desktop and mobile
+  rows); Macroscope needs screenshots to approve. If the user wants the
+  table, offer to attach their screenshots: ask for the file paths and use
+  the `github-attachments` skill, or leave the cells empty for them to fill
+  in. If they don't want it, leave it out.
 - Use a quoted heredoc (`<<'EOF'`) and don't backslash-escape inside it.
 
 ## 8. Renames (only when asked, after the copy commit)
