@@ -95,7 +95,7 @@ yarn exec cypress open
 - Cypress e2e requires the dev server to be running first (`yarn start`).
 
 ## Skills
-- Create project skills in `.agents/skills/<skill-name>/SKILL.md`, the shared home every agent reads.
+- Create project skills in `.agents/skills/<skill-name>/SKILL.md`. Every agent reads skills from that folder.
 - `.claude/skills` is a symlink to `.agents/skills` so Claude Code loads the same skills. Do not replace it with a real folder.
 
 ## Further Reading (relative links)
