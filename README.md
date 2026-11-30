@@ -220,10 +220,11 @@ editor-wc::part(editor-root) {
 
 Custom properties let the parent application adjust supported parts of the editor's appearance without relying on its internal elements or structure. Set them on `editor-wc` so they inherit into the shadow DOM. The currently documented properties are:
 
-| Property                      | Default          | Use                                                                                    |
-| ----------------------------- | ---------------- | -------------------------------------------------------------------------------------- |
-| `--editor-margin-block-start` | `var(--space-2)` | Sets the margin above the editor panels. A value of `0` also removes their top border. |
-| `--editor-panel-radius`       | `var(--space-1)` | Sets the radius of the editor panels' top corners.                                     |
+| Property                            | Default                       | Use                                                                                       |
+| ----------------------------------- | ----------------------------- | ----------------------------------------------------------------------------------------- |
+| `--editor-margin-block-start`       | `var(--space-2)`              | Sets the margin above the editor panels. A value of `0` also removes their top border.    |
+| `--editor-panel-radius`             | `var(--space-1)`              | Sets the radius of the editor panels' top corners.                                        |
+| `--editor-resize-handle-background` | `var(--editor-color-layer-2)` | Sets the background of the space between the editor panels that holds the resize handles. |
 
 #### Instructions Sanitisation
 
