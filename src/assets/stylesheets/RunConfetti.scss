@@ -1,0 +1,41 @@
+.run-confetti {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  overflow: hidden;
+  pointer-events: none;
+  animation: run-confetti-fade var(--lifetime) linear forwards;
+}
+
+.run-confetti__piece {
+  position: absolute;
+  inset-block-start: -1.5em;
+  inset-inline-start: var(--x);
+  inline-size: 0.5em;
+  block-size: 0.9em;
+  border-radius: 0.1em;
+  background: var(--colour);
+  animation: run-confetti-fall var(--duration) linear var(--delay) infinite;
+}
+
+@keyframes run-confetti-fall {
+  to {
+    transform: translate(var(--drift), calc(100vh + 3em)) rotate(var(--spin));
+  }
+}
+
+@keyframes run-confetti-fade {
+  95% {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .run-confetti {
+    display: none;
+  }
+}

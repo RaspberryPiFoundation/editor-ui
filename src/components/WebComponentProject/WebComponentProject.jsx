@@ -7,6 +7,7 @@ import "../../assets/stylesheets/EmbeddedViewer.scss?inline";
 import Project from "../Editor/Project/Project";
 import MobileProject from "../Mobile/MobileProject/MobileProject";
 import Output from "../Editor/Output/Output";
+import RunConfetti from "../RunConfetti/RunConfetti";
 import { defaultMZCriteria } from "../../utils/DefaultMZCriteria";
 import Sk from "skulpt";
 import {
@@ -207,6 +208,7 @@ const WebComponentProject = ({
             sidebarPlugins={sidebarPlugins}
           />
         ))}
+      {!outputOnly && <RunConfetti />}
       {outputOnly && (
         <div className="embedded-viewer" data-testid="output-only">
           {loading === "success" && <Output outputPanels={outputPanels} />}
