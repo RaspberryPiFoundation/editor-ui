@@ -293,6 +293,15 @@ Python code snippets are styled and syntax-highlighted using the `language-pytho
 <code class="language-python">print('hello world')</code>
 ```
 
+## AI coding agents
+
+Agent instructions and skills are shared between Claude Code and other agents:
+
+- `AGENTS.md` holds the project instructions. `CLAUDE.md` is a symlink to it.
+- `.agents/skills/` holds the project skills. `.claude/skills` is a symlink to it.
+
+Add new skills under `.agents/skills/<skill-name>/SKILL.md`, and don't replace either symlink with a real file or folder. If you have an untracked `.claude/skills/` folder, move its contents into `.agents/skills/` before pulling, or git will refuse to replace it with the symlink.
+
 ## Deployment
 
 Deployment is managed through Github actions. The UI is deployed to staging and production environments through an S3 bucket, managed via Cloudflare. This requires the following environment variables to be set
