@@ -188,6 +188,8 @@ Set `offline_enabled="true"` on the web component (already the default in the de
 
 The web component test page at `http://localhost:3011` can be used to develop the web component in isolation if needed. This page is configured to pass query parameters into the web component as attributes (including `class`, `style` etc.), allowing the web component to be previewed in different states during development. For example, to preview the web component with the Sense HAT always showing, visit `http://localhost:3011/web-component.html?sense_hat_always_enabled=true`.
 
+The editor fills the page. The **Debug** button in the bottom corner opens an overlay for switching between the sample projects in `src/projects`, re-running code, and showing the latest `editor-runCompleted` and `editor-projectIdentifierChanged` event payloads.
+
 ### Styling
 
 There are several mechanisms that can be utilised to style part or all of the web component. Due to the nature of the web component, styles can either be applied from within the web component itself or from the page containing the web component.

@@ -17,23 +17,18 @@
       body {
         margin: 0;
         block-size: 100dvh;
-        font-family: "Roboto", sans-serif;
-      }
-
-      main {
-        block-size: 100%;
-        display: grid;
-        grid-template-rows: auto 1fr auto;
-      }
-
-      #editor-component {
         display: flex;
-        min-block-size: 0;
+        font-family: "Roboto", sans-serif;
       }
 
       .editor-wc {
         flex: 1;
         display: flex;
+        min-inline-size: 0;
+
+        /* Full-bleed editor: no gap above the panels, no rounded corners */
+        --editor-margin-block-start: 0;
+        --editor-panel-radius: 0;
       }
 
       ::part(editor-root) {
@@ -41,60 +36,174 @@
         block-size: 100%;
       }
 
-      .sample-projects-bar {
-        flex: 0 0 auto;
-        display: flex;
-        flex-wrap: wrap;
-        gap: 0.5rem 1rem;
-        padding: 1rem;
-        border-block-end: 1px solid gainsboro;
-      }
-
-      .sample-projects-bar a {
-        color: #005fb8;
-        text-decoration: underline;
-      }
-
+      /* Debug overlay: floats above the editor so it takes up no layout space */
       .debug {
+        --debug-ink: #1d1d1f;
+        --debug-muted: #5c5c66;
+        --debug-line: #e2e2e8;
+
+        position: fixed;
+        inset-block-end: 1rem;
+        inset-inline-end: 1rem;
+        z-index: 1000;
         display: flex;
-        flex-direction: column;
-        align-items: flex-start;
+        flex-direction: column-reverse;
+        align-items: flex-end;
         gap: 0.5rem;
+        color: var(--debug-ink);
+        font-size: 0.875rem;
+      }
+
+      /* Clear the editor's bottom tab bar on mobile */
+      @media (max-width: 600px) {
+        .debug {
+          inset-block-end: 6.5rem;
+        }
+      }
+
+      .debug-toggle {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.375rem;
+        padding: 0.375rem 0.75rem;
+        border: 1px solid var(--debug-line);
+        border-radius: 999px;
+        background: rgb(255 255 255 / 85%);
+        box-shadow: 0 2px 8px rgb(0 0 0 / 12%);
+        color: inherit;
+        font: inherit;
+        font-weight: 500;
+        cursor: pointer;
+        opacity: 0.7;
+        backdrop-filter: blur(4px);
+        transition: opacity 0.15s;
+      }
+
+      .debug-toggle:hover,
+      .debug-toggle:focus-visible,
+      .debug-toggle[aria-expanded="true"] {
+        opacity: 1;
+      }
+
+      .debug-toggle:focus-visible,
+      .debug-panel :focus-visible {
+        outline: 2px solid #005fb8;
+        outline-offset: 2px;
+      }
+
+      .debug-panel {
+        display: grid;
+        gap: 0.75rem;
+        inline-size: min(26rem, 100vw - 2rem);
+        max-block-size: min(32rem, 100dvh - 10rem);
+        overflow: auto;
         padding: 1rem;
-        border-block-start: 1px solid gainsboro;
-        overflow-x: auto;
+        border: 1px solid var(--debug-line);
+        border-radius: 0.75rem;
+        background: white;
+        box-shadow: 0 8px 24px rgb(0 0 0 / 16%);
+      }
 
-        > * {
-          margin: 0;
-        }
+      .debug-panel[hidden] {
+        display: none;
+      }
 
-        p:empty {
-          display: none;
-        }
+      .debug-row {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+      }
+
+      .debug-row select {
+        flex: 1;
+        min-inline-size: 0;
+      }
+
+      .debug-panel select,
+      .debug-panel button {
+        padding: 0.375rem 0.5rem;
+        border: 1px solid var(--debug-line);
+        border-radius: 0.375rem;
+        background: white;
+        color: inherit;
+        font: inherit;
+      }
+
+      .debug-panel button {
+        cursor: pointer;
+      }
+
+      .debug-panel button:hover {
+        background: #f4f4f7;
+      }
+
+      .debug-panel dl {
+        display: grid;
+        gap: 0.25rem;
+        margin: 0;
+      }
+
+      .debug-panel dt {
+        color: var(--debug-muted);
+        font-size: 0.75rem;
+        font-weight: 500;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
+
+      .debug-panel dd + dt {
+        margin-block-start: 0.5rem;
+      }
+
+      .debug-panel dd {
+        margin: 0;
+        font-family: ui-monospace, "SFMono-Regular", Menlo, monospace;
+        font-size: 0.8125rem;
+        overflow-wrap: anywhere;
+        white-space: pre-wrap;
+      }
+
+      .debug-panel dd:empty::before {
+        content: "\2014";
+        color: var(--debug-muted);
       }
     </style>
   </head>
   <body>
-    <main>
-      <div class="sample-projects-bar" id="sample-projects-bar">
-        <span>Load Sample Projects:</span>
-        <a href="?project=blank-html-starter">blank-html-starter</a>
-        <a href="?project=cool-html">cool-html</a>
-        <a href="?project=draw-a-cat">draw-a-cat</a>
-        <a href="?project=blank-python-starter">blank-python-starter</a>
-        <a href="?project=cool-python">cool-python</a>
-        <a href="?project=python-plotly">python-plotly</a>
-        <a href="?project=cool-scratch">cool-scratch</a>
-        <a href="?project=astro-pi">astro-pi</a>
-        <a href="?project=projects-ui">projects-ui</a>
-      </div>
-      <div id="editor-component"></div>
-      <div class="debug">
-        <button id="run-button">Run code</button>
-        <p id="results"></p>
-        <p id="project-identifier"></p>
-      </div>
-    </main>
+    <div class="debug">
+      <button
+        class="debug-toggle"
+        id="debug-toggle"
+        aria-expanded="false"
+        aria-controls="debug-panel"
+      >
+        Debug
+      </button>
+      <section class="debug-panel" id="debug-panel" aria-label="Debug" hidden>
+        <div class="debug-row">
+          <label for="project-select">Project</label>
+          <select id="project-select">
+            <option value="">None</option>
+            <option>blank-html-starter</option>
+            <option>cool-html</option>
+            <option>draw-a-cat</option>
+            <option>blank-python-starter</option>
+            <option>cool-python</option>
+            <option>python-plotly</option>
+            <option>cool-scratch</option>
+            <option>astro-pi</option>
+            <option>projects-ui</option>
+          </select>
+          <button id="run-button">Run code</button>
+        </div>
+        <dl>
+          <dt>Project identifier</dt>
+          <dd id="project-identifier"></dd>
+          <dt>Last run</dt>
+          <dd id="results"></dd>
+        </dl>
+      </section>
+    </div>
 
     <script>
       const loadSampleProjectByName = async (projectName) => {
@@ -131,9 +240,43 @@
         return await res.text();
       };
 
+      const setUpDebugOverlay = (projectName) => {
+        const toggle = document.getElementById("debug-toggle");
+        const panel = document.getElementById("debug-panel");
+        const select = document.getElementById("project-select");
+
+        // Switching project reloads the page, so remember whether it was open
+        const setOpen = (open) => {
+          toggle.setAttribute("aria-expanded", open);
+          panel.hidden = !open;
+          sessionStorage.setItem("debug-overlay-open", open);
+        };
+        setOpen(sessionStorage.getItem("debug-overlay-open") === "true");
+
+        toggle.onclick = () => setOpen(panel.hidden);
+        panel.addEventListener("keydown", (e) => {
+          if (e.key === "Escape") {
+            setOpen(false);
+            toggle.focus();
+          }
+        });
+
+        select.value = projectName || "";
+        select.onchange = () => {
+          const url = new URL(window.location.href);
+          if (select.value) {
+            url.searchParams.set("project", select.value);
+          } else {
+            url.searchParams.delete("project");
+          }
+          window.location.assign(url);
+        };
+      };
+
       document.addEventListener("DOMContentLoaded", async (e) => {
         const queryParams = new URLSearchParams(window.location.search);
         const projectName = queryParams.get("project");
+        setUpDebugOverlay(projectName);
         const [initialProject, themeText] = await Promise.all([
           projectName ? loadSampleProjectByName(projectName) : null,
           projectName ? loadThemeByName(projectName) : null,
@@ -155,8 +298,6 @@
         document.addEventListener("editor-projectIdentifierChanged", (e) => {
           document.getElementById("project-identifier").innerText = e.detail;
         });
-
-        const editorContainer = document.getElementById("editor-component");
 
         const createWebComponent = (initialProject = null) => {
           const initialProjectObject = initialProject
@@ -229,9 +370,9 @@
         };
 
         webComp = createWebComponent(initialProject);
-        editorContainer.prepend(webComp);
+        document.body.prepend(webComp);
 
-        document.getElementById("run-button").onclick = (event) => {
+        document.getElementById("run-button").onclick = () => {
           webComp.rerunCode();
         };
       });
