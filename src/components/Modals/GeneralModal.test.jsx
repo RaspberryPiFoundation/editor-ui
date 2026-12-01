@@ -7,6 +7,7 @@ const closeModal = vi.fn();
 
 describe("With close button", () => {
   beforeEach(() => {
+    vi.clearAllMocks();
     render(
       <div id="app">
         <GeneralModal
@@ -29,8 +30,26 @@ describe("With close button", () => {
   });
 
   test("Clicking close button closes modal", () => {
-    const closeButton = screen.queryByTitle("modals.close");
-    fireEvent.click(closeButton);
+    fireEvent.click(screen.getByRole("button", { name: "modals.close" }));
+    expect(closeModal).toHaveBeenCalled();
+  });
+
+  test("Close button keeps its title", () => {
+    expect(
+      screen.getByRole("button", { name: "modals.close" }),
+    ).toHaveAttribute("title", "modals.close");
+  });
+
+  test("Pressing Enter on the close button does not call the default callback", () => {
+    const closeButton = screen.getByRole("button", { name: "modals.close" });
+    const notPrevented = fireEvent.keyDown(closeButton, { key: "Enter" });
+    expect(notPrevented).toBe(true);
+    expect(defaultCallback).not.toHaveBeenCalled();
+  });
+
+  test("Pressing Escape on the close button closes the modal", () => {
+    const closeButton = screen.getByRole("button", { name: "modals.close" });
+    fireEvent.keyDown(closeButton, { key: "Escape", code: "Escape" });
     expect(closeModal).toHaveBeenCalled();
   });
 
