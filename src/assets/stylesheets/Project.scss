@@ -12,11 +12,11 @@
 }
 
 // The project bar spans the full width, above the sidebar and editor panels,
-// so it takes over the top margin and the panels below sit flush against it
+// so it takes over the top margin and the panels below sit flush against it.
+// With no gaps left between the bar, the sidebar and the editor's edge, their
+// corners are square
 .proj > .project-bar {
   margin-block-start: var(--editor-margin-block-start, var(--space-2));
-  border-inline-start: 0;
-  border-start-start-radius: 0;
 }
 
 .project-bar + .proj-container {
@@ -24,7 +24,18 @@
 
   .sidebar {
     border-block-start: 0;
-    border-start-end-radius: 0;
+  }
+
+  .sidebar,
+  .sidebar__bar,
+  .sidebar__panel {
+    border-radius: 0;
+  }
+
+  // The selected tab sits against the editor's edge
+  .sidebar__bar-option-wrapper--selected {
+    border-inline-start-color: transparent;
+    border-radius: 0;
   }
 }
 

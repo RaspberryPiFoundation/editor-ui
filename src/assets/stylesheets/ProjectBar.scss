@@ -11,18 +11,11 @@
   container-type: inline-size;
   background-color: var(--editor-color-layer-3);
   border-block-end: 1px solid var(--editor-color-outline);
-  border-inline-start: 1px solid var(--editor-color-outline);
   border-block-start: clamp(0px, var(--editor-margin-block-start, var(--space-2)), 1px)
     solid var(--editor-color-outline);
-  border-start-start-radius: var(--editor-panel-radius, var(--space-1));
-
 
   * {
     box-sizing: border-box;
-  }
-
-  &.scratch-project-bar {
-    border-end-start-radius: var(--border-radius);
   }
 }
 
