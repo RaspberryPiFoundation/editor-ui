@@ -6,13 +6,13 @@ argument-hint: <github issue URL>
 
 # Update copy from a GitHub issue
 
-Input: $ARGUMENTS (a GitHub issue URL). Adding new copy is out of scope: say
-so and leave it for a human. Stop at the checkpoints and wait for the user.
+Input: a GitHub issue URL. Adding new copy is out of scope: say so and leave
+it for a human. Stop at the checkpoints and wait for the user.
 
 ## 1. Read the issue
 
 ```bash
-gh issue view <number> --repo <owner/repo> --json title,body,comments
+gh issue view <issue URL> --json title,body,comments
 ```
 
 Use `--json` (plain output can be empty). Read the comments; scope often
@@ -56,12 +56,15 @@ For simple changes, offer to **run to the end**: steps 4, 5 and 8 with no
 renames and no checkpoint 2, then give the UI checks (step 6) with the PR
 link. Still stop if a check fails or step 4 says to ask.
 
-Once confirmed, give the UI location (as in step 6) and remind the user that
-now is the time for "before" screenshots (desktop and mobile), while the old
-copy shows. Don't wait for them.
+Once confirmed, give the UI location (as in step 6) and ask whether the user
+wants "before" screenshots (desktop and mobile). If so, wait until they say
+they're done: the dev server hot-reloads, so the old copy disappears as soon
+as `en.json` changes.
 
 ## 4. Make the change
 
+- Check the current branch first. If it isn't already for this issue, create
+  `<issue number>-<short-slug>` before editing.
 - Edit only `public/translations/en.json`; Crowdin overwrites other locales.
 - Keep `{{placeholders}}`, `_one`/`_other` suffixes and `<0>…</0>` tags; tag
   count must match the `Trans` `components`.
@@ -71,8 +74,11 @@ copy shows. Don't wait for them.
 - If an element would be left empty or broken, or needs restructuring, ask.
 - Remove what only the removed element used (URL constants, imports, SCSS);
   grep to confirm.
-- Red then green: add or adjust a test, run it and confirm it fails, then make
-  it pass. Rename test titles that mention the old wording.
+- When code changes (a key removed, `Trans` tags changed, an element removed
+  or restructured), go red then green: add or adjust a test, run it and
+  confirm it fails, then make it pass. A plain rewording needs no new unit
+  test, because unit tests assert on keys. Either way, rename test titles that
+  mention the old wording.
 - The global `react-i18next` mock (`src/utils/setupTests.vitest.js`) drops
   `Trans` `components`. To test links, add a local `vi.mock` like the one in
   `src/components/Editor/AiErrorMessage/AiErrorMessage.test.jsx`.
@@ -83,7 +89,7 @@ copy shows. Don't wait for them.
 ```bash
 yarn eslint --fix <edited js/jsx files>   # sed edits often break Prettier
 CI=true yarn test <affected test files>
-yarn lint >/dev/null 2>&1; echo lint=$?
+yarn lint
 python3 -c "import json; json.load(open('public/translations/en.json'))"
 ```
 
@@ -118,18 +124,18 @@ and offer renames (step 7). Note the Crowdin cost for translation keys.
 
 ## 8. Commit and draft PR (when asked, or when running to the end)
 
-- `gh pr create --draft`. Branch `<issue number>-<short-slug>`; check the
-  current branch first.
+- `gh pr create --draft` from the step 4 branch.
 - Commits: short subject plus a line on why. One commit per kind of change,
   copy first, then rename, then key rename, so each can be reverted. Give the
   key rename commit hash for `git revert`.
 - PR description: link `owner/repo#number`, where the change shows, only
   `en.json` edited (Crowdin does the rest), any renames, references left out
-  on purpose. Don't touch `CHANGELOG.md`.
+  on purpose.
 - Offer a `## Screenshots` before/after table (desktop and mobile rows);
   Macroscope needs screenshots to approve. Fill it with the
   `github-attachments` skill if the user gives file paths, or leave the cells
   empty (the default when running to the end).
-- Use a quoted heredoc (`<<'EOF'`) and don't backslash-escape inside it.
+- Write the description to a temp file and pass it with `--body-file` (to
+  `gh pr create`, or `gh pr edit` for later updates).
 - If changes come after the PR is opened, commit, push and update the
-  description (`gh pr edit --body-file`).
+  description.
