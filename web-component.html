@@ -43,36 +43,32 @@
         --debug-line: #e2e2e8;
 
         position: fixed;
-        inset-block-end: 1rem;
-        inset-inline-end: 1rem;
+        inset-block-start: 50%;
+        inset-inline-end: 0;
         z-index: 1000;
         display: flex;
-        flex-direction: column-reverse;
-        align-items: flex-end;
-        gap: 0.5rem;
+        flex-direction: row-reverse;
+        align-items: center;
+        transform: translateY(-50%);
         color: var(--debug-ink);
         font-size: 0.875rem;
       }
 
-      /* Clear the editor's bottom tab bar on mobile */
-      @media (max-width: 600px) {
-        .debug {
-          inset-block-end: 6.5rem;
-        }
-      }
-
+      /* A slim tab on the inline-end edge, clear of the editor's corner controls */
       .debug-toggle {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.375rem;
-        padding: 0.375rem 0.75rem;
+        padding: 0.75rem 0.25rem;
         border: 1px solid var(--debug-line);
-        border-radius: 999px;
+        border-inline-end: 0;
+        border-start-start-radius: 0.5rem;
+        border-end-start-radius: 0.5rem;
         background: rgb(255 255 255 / 85%);
         box-shadow: 0 2px 8px rgb(0 0 0 / 12%);
         color: inherit;
         font: inherit;
+        font-size: 0.75rem;
         font-weight: 500;
+        letter-spacing: 0.04em;
+        writing-mode: vertical-rl;
         cursor: pointer;
         opacity: 0.7;
         backdrop-filter: blur(4px);
@@ -94,8 +90,9 @@
       .debug-panel {
         display: grid;
         gap: 0.75rem;
-        inline-size: min(26rem, 100vw - 2rem);
-        max-block-size: min(32rem, 100dvh - 10rem);
+        inline-size: min(26rem, 100vw - 3rem);
+        margin-inline-end: 0.5rem;
+        max-block-size: calc(100dvh - 2rem);
         overflow: auto;
         padding: 1rem;
         border: 1px solid var(--debug-line);

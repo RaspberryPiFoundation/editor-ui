@@ -35,7 +35,8 @@ it("runs p5 sketch including image loaded from project ", () => {
   cy.get("editor-wc").shadow().find(".embedded-viewer").should("exist");
   cy.get("editor-wc").shadow().find(".proj").should("not.exist");
 
-  cy.get("button").contains("Run code").click();
+  cy.get("#debug-toggle").click();
+  cy.get("#run-button").click();
 
   cy.get("#results").should("contain", '"errorDetails":{}');
 });
