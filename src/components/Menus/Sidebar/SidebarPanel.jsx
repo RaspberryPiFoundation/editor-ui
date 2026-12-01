@@ -11,10 +11,10 @@ import {
   getSidebarTabId,
 } from "./sidebarTabIds";
 
-const MIN_WIDTH = "280px";
+const MIN_WIDTH = "270px";
 
 export const SMALL_SIDEBAR_PROJECT_TYPE_BREAKPOINTS = {
-  code_editor_scratch: "(max-width: 1430px)",
+  code_editor_scratch: "(max-width: 1415px)",
 };
 
 export const SMALL_SIDEBAR_PROJECT_TYPE = "(max-width: 1146px)";

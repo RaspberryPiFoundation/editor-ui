@@ -109,7 +109,7 @@ describe("Default width", () => {
       <SidebarPanel heading="narrow panel">some content</SidebarPanel>,
     );
     expect(screen.getByTestId("sidebar__panel")).toHaveStyle({
-      width: "280px",
+      width: "270px",
     });
   });
 
@@ -126,7 +126,7 @@ describe("Default width", () => {
       },
     );
     expect(screen.getByTestId("sidebar__panel")).toHaveStyle({
-      width: "280px",
+      width: "270px",
     });
   });
 
@@ -155,7 +155,7 @@ describe("Default width", () => {
     mockMatchingMediaQuery(null);
     rerender(<SidebarPanel heading="resized panel">some content</SidebarPanel>);
     expect(screen.getByTestId("sidebar__panel")).toHaveStyle({
-      width: "280px",
+      width: "270px",
     });
   });
 });
