@@ -11,6 +11,23 @@
   block-size: stretch;
 }
 
+// The project bar spans the full width, above the sidebar and editor panels,
+// so it takes over the top margin and the panels below sit flush against it
+.proj > .project-bar {
+  margin-block-start: var(--editor-margin-block-start, var(--space-2));
+  border-inline-start: 0;
+  border-start-start-radius: 0;
+}
+
+.project-bar + .proj-container {
+  margin-block-start: 0;
+
+  .sidebar {
+    border-block-start: 0;
+    border-start-end-radius: 0;
+  }
+}
+
 .proj-header {
   display: flex;
   flex: 1 0 auto;

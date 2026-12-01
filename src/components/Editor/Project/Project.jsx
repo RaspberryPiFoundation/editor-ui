@@ -67,6 +67,7 @@ const Project = (props) => {
 
   return (
     <div className="proj" data-testid="project">
+      {withProjectbar && <ProjectBar nameEditable={nameEditable} />}
       <div
         className={classnames("proj-container", {
           "proj-container--wc": webComponent,
@@ -81,7 +82,6 @@ const Project = (props) => {
           />
         )}
         <div className="project-wrapper" ref={containerRef}>
-          {withProjectbar && <ProjectBar nameEditable={nameEditable} />}
           {!loading && !isCodeEditorScratchProject && (
             <div className="proj-editor-wrapper">
               <ResizableWithHandle
