@@ -1,6 +1,4 @@
 $resize-handle-size: 16px;
-$sidebar-min-width: 350px;
-$block-editor-min-width: 1024px;
-$small-sidebar-breakpoint: calc(
-  $sidebar-min-width + $block-editor-min-width + $resize-handle-size
-);
+// Sidebar tabs and the project bar logo share this size, which matches the
+// height of the project name box so the logo doesn't stand taller than it
+$sidebar-option-size: 36px;

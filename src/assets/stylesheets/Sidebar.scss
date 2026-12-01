@@ -1,5 +1,4 @@
 @use "@raspberrypifoundation/design-system-core/scss/mixins/typography";
-@use "./rpf_design_system/mixins" as *;
 @use "./sizes" as *;
 
 /* Sidebar */
@@ -25,14 +24,8 @@
 .editor-logo {
   block-size: var(--space-5);
   inline-size: var(--space-5);
-  margin: var(--space-1-5);
+  margin: var(--space-1);
   display: var(--editor-logo-display, inherit);
-
-  @include unique-max-width($small-sidebar-breakpoint) {
-    block-size: var(--space-4);
-    inline-size: var(--space-4);
-    margin: var(--space-1) var(--space-0-5);
-  }
 }
 
 .sidebar__bar {
@@ -87,10 +80,6 @@
   padding: var(--space-1);
   border: 1px solid transparent;
 
-  @include unique-max-width($small-sidebar-breakpoint) {
-    padding: var(--space-0-5);
-  }
-
   &--selected {
     background-color: var(--sidebar-panel-background);
     border-radius: var(--space-1) 0 0 var(--space-1);
@@ -107,12 +96,6 @@
       inline-size: var(--sidebar-border-obscurer-width);
       block-size: 60px;
       background-color: var(--sidebar-panel-background);
-
-      @include unique-max-width($small-sidebar-breakpoint) {
-        inset-block: -4px -1px;
-        inset-inline-end: -8px;
-        block-size: 40px;
-      }
     }
 
     .sidebar__bar-option {
@@ -136,21 +119,11 @@
     margin: 0;
   }
 
-  @include unique-max-width($small-sidebar-breakpoint) {
-    &.btn {
-      min-block-size: 32px;
-      min-inline-size: 32px;
-      padding: var(--space-0-5);
-    }
-
-    svg {
-      inline-size: 20px;
-      block-size: 20px;
-    }
-
-    .material-symbols-sharp {
-      font-size: 20px;
-    }
+  // One size at every width, matching the project bar logo
+  &.btn {
+    min-block-size: $sidebar-option-size;
+    min-inline-size: $sidebar-option-size;
+    padding: var(--space-0-25);
   }
 
   &:hover {
