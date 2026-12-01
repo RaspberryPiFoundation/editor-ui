@@ -79,6 +79,7 @@ const Project = (props) => {
             plugins={sidebarPlugins}
             feedbackFormUrl={feedbackFormUrl}
             allowMobileView={!isCodeEditorScratchProject}
+            showLogo={!withProjectbar}
           />
         )}
         <div className="project-wrapper" ref={containerRef}>

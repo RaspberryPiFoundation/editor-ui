@@ -1,3 +1,6 @@
+@use "./rpf_design_system/mixins" as *;
+@use "./sizes" as *;
+
 .project-bar {
   padding: var(--space-0-5) var(--space-1);
 
@@ -21,6 +24,28 @@
 
   &.scratch-project-bar {
     border-end-start-radius: var(--border-radius);
+  }
+}
+
+.project-bar__left {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: var(--space-1);
+  min-inline-size: 0;
+}
+
+// Sized and inset to sit over the sidebar's icon column
+.project-bar__logo {
+  display: var(--editor-logo-display, inherit);
+  block-size: var(--space-5);
+  inline-size: var(--space-5);
+  margin-inline: var(--space-0-5) var(--space-1);
+
+  @include unique-max-width($small-sidebar-breakpoint) {
+    block-size: var(--space-4);
+    inline-size: var(--space-4);
+    margin-inline: 0;
   }
 }
 

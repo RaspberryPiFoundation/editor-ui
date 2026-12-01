@@ -83,6 +83,7 @@ const Sidebar = ({
   plugins = [],
   feedbackFormUrl,
   allowMobileView = true,
+  showLogo = true,
 }) => {
   const { t } = useTranslation();
   const dispatch = useDispatch();
@@ -269,6 +270,7 @@ const Sidebar = ({
         toggleOption={toggleOption}
         instructions={instructionsSteps}
         allowMobileView={allowMobileView}
+        showLogo={showLogo}
       >
         {activeOption && (
           <SidebarActiveOptionContext.Provider value={activeOption}>

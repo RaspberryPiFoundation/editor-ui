@@ -1,5 +1,4 @@
 import React, { useRef } from "react";
-import { useSelector } from "react-redux";
 import { useTranslation } from "react-i18next";
 import { useMediaQuery } from "react-responsive";
 import classNames from "classnames";
@@ -8,9 +7,7 @@ import DoubleArrowLeft from "../../../assets/icons/double_arrow_left.svg";
 import DoubleArrowRight from "../../../assets/icons/double_arrow_right.svg";
 import Button from "../../Button/Button";
 import SidebarBarOption from "./SidebarBarOption";
-import webLogo from "../../../assets/web_icon.svg";
-import pythonLogo from "../../../assets/python_icon.svg";
-import blocksLogo from "../../../assets/blocks_icon.svg";
+import ProjectTypeLogo from "../../ProjectTypeLogo/ProjectTypeLogo";
 import { MOBILE_MEDIA_QUERY } from "../../../utils/mediaQueryBreakpoints";
 
 const SidebarBar = (props) => {
@@ -20,9 +17,9 @@ const SidebarBar = (props) => {
     toggleOption,
     instructions = false,
     allowMobileView = true,
+    showLogo = true,
     children,
   } = props;
-  const project = useSelector((state) => state.editor.project);
   const { t } = useTranslation();
   const topMenuOptions = menuOptions.filter(
     (menuOption) => menuOption.position === "top",
@@ -127,19 +124,6 @@ const SidebarBar = (props) => {
     }
   };
 
-  const getProjectTypeLogo = (projectType) => {
-    switch (projectType) {
-      case "python":
-        return pythonLogo;
-      case "code_editor_scratch":
-        return blocksLogo;
-      case "html":
-        return webLogo;
-      default:
-        return null;
-    }
-  };
-
   return (
     <>
       <div
@@ -152,11 +136,7 @@ const SidebarBar = (props) => {
         aria-label={t("sidebar.tablistLabel")}
       >
         <div className={`sidebar__bar-options--top`}>
-          <img
-            className="editor-logo"
-            src={getProjectTypeLogo(project.project_type)}
-            alt={t("header.editorLogoAltText")}
-          />
+          {showLogo && <ProjectTypeLogo className="editor-logo" />}
           {topMenuOptions.map(renderTab)}
         </div>
         <div className={`sidebar__bar-options--bottom`}>

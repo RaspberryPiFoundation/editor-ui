@@ -6,6 +6,7 @@ import OfflineBadge from "../OfflineBadge/OfflineBadge";
 import DownloadIcon from "../../assets/icons/download.svg";
 import UploadIcon from "../../assets/icons/upload.svg";
 import ProjectName from "../ProjectName/ProjectName";
+import ProjectTypeLogo from "../ProjectTypeLogo/ProjectTypeLogo";
 import DownloadButton from "../DownloadButton/DownloadButton";
 import SaveButton from "../SaveButton/SaveButton";
 import UploadButton from "../UploadButton/UploadButton";
@@ -45,7 +46,10 @@ const ProjectBar = ({ nameEditable = true }) => {
         isScratchProject ? "scratch-project-bar" : "default-project-bar"
       }
     >
-      <ProjectName editable={canEdit && nameEditable} isHeading={true} />
+      <div className="project-bar__left">
+        <ProjectTypeLogo className="project-bar__logo" />
+        <ProjectName editable={canEdit && nameEditable} isHeading={true} />
+      </div>
       <div className="project-bar__right">
         {isScratchProject && !readOnly && (
           <UploadButton
