@@ -13,6 +13,34 @@ export const persistProjectToLocalStorage = (project) => {
   );
 };
 
+const unsavedProjectKey = (userId, identifier) =>
+  `editor-unsaved:${userId}:${identifier}`;
+
+export const persistUnsavedProject = (userId, project) => {
+  try {
+    localStorage.setItem(
+      unsavedProjectKey(userId, project.identifier),
+      JSON.stringify(project),
+    );
+  } catch {
+    // Storage full or unavailable: autosave still retries from memory.
+  }
+};
+
+export const readUnsavedProject = (userId, identifier) => {
+  try {
+    return JSON.parse(
+      localStorage.getItem(unsavedProjectKey(userId, identifier)),
+    );
+  } catch {
+    return null;
+  }
+};
+
+export const clearUnsavedProject = (userId, identifier) => {
+  localStorage.removeItem(unsavedProjectKey(userId, identifier));
+};
+
 /**
  * Debounced local backup to localStorage, with save/login prompts.
  *

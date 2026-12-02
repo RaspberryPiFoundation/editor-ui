@@ -1,12 +1,13 @@
 import { act, renderHook } from "@testing-library/react";
 import { useAutoSave } from ".";
-import { syncProject } from "../../redux/EditorSlice";
+import { restoreUnsavedChanges, syncProject } from "../../redux/EditorSlice";
 
 let mockInitialComponents = [];
 let mockInitialProjectName = undefined;
 let mockInitialProjectInstructions = undefined;
 let mockSaving = "idle";
 let mockCodeRunInProgress = false;
+let mockLoading = undefined;
 let mockDispatch;
 let resolveSave;
 let rejectSave;
@@ -22,6 +23,7 @@ vi.mock("react-redux", async () => ({
         initialProjectInstructions: mockInitialProjectInstructions,
         saving: mockSaving,
         codeRunInProgress: mockCodeRunInProgress,
+        loading: mockLoading,
       },
     }),
 }));
@@ -105,6 +107,8 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  mockLoading = undefined;
+  localStorage.clear();
   mockInitialComponents = [];
   mockInitialProjectName = undefined;
   mockInitialProjectInstructions = undefined;
@@ -526,5 +530,141 @@ describe("useAutoSave", () => {
       autosave: true,
       reactAppApiEndpoint: "http://example.com",
     });
+  });
+});
+
+describe("useAutoSave when saves fail", () => {
+  const unsavedKey = `editor-unsaved:${user1.profile.user}:${project.identifier}`;
+  const storedProject = () => JSON.parse(localStorage.getItem(unsavedKey));
+
+  const renderAutoSave = (initialProject) =>
+    renderHook(
+      ({ project: currentProject }) =>
+        useAutoSave({
+          user: user1,
+          project: currentProject,
+          reactAppApiEndpoint: "http://example.com",
+        }),
+      { initialProps: { project: initialProject } },
+    );
+
+  const failSave = async () => {
+    await act(async () => {
+      rejectSave(new Error("Network Error"));
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+  };
+
+  beforeEach(() => {
+    mockLoading = "success";
+    localStorage.clear();
+  });
+
+  test("keeps a device copy of unsaved edits", () => {
+    const { rerender } = renderAutoSave(project);
+    rerender({ project: editedProject });
+
+    act(() => {
+      vi.advanceTimersByTime(2000);
+    });
+
+    expect(storedProject()).toEqual(editedProject);
+  });
+
+  test("writes the device copy straight away when the page is hidden", () => {
+    const { rerender } = renderAutoSave(project);
+    rerender({ project: editedProject });
+
+    window.dispatchEvent(new Event("pagehide"));
+
+    expect(storedProject()).toEqual(editedProject);
+  });
+
+  test("clears the device copy once the project matches the saved version", () => {
+    localStorage.setItem(unsavedKey, JSON.stringify(editedProject));
+    mockLoading = "pending";
+    const { rerender } = renderAutoSave(project);
+    mockLoading = "success";
+    rerender({ project });
+    rerender({ project: { ...project } });
+
+    expect(storedProject()).toBeNull();
+  });
+
+  test("restores the device copy after load so autosave sends it", () => {
+    localStorage.setItem(unsavedKey, JSON.stringify(editedProject));
+
+    renderAutoSave(project);
+
+    expect(mockDispatch).toHaveBeenCalledWith(
+      restoreUnsavedChanges(editedProject),
+    );
+  });
+
+  test("does not restore before the project has loaded", () => {
+    localStorage.setItem(unsavedKey, JSON.stringify(editedProject));
+    mockLoading = "pending";
+
+    renderAutoSave(project);
+
+    expect(mockDispatch).not.toHaveBeenCalled();
+  });
+
+  test("does not restore another user's device copy", () => {
+    localStorage.setItem(
+      `editor-unsaved:someone-else:${project.identifier}`,
+      JSON.stringify(editedProject),
+    );
+
+    renderAutoSave(project);
+
+    expect(mockDispatch).not.toHaveBeenCalled();
+  });
+
+  test("keeps retrying a failed save without another edit", async () => {
+    const { result } = renderAutoSave(editedProject);
+
+    act(() => {
+      result.current.requestAutoSave();
+    });
+    await failSave();
+    expect(mockDispatch).toHaveBeenCalledTimes(1);
+
+    act(() => {
+      vi.advanceTimersByTime(2000);
+    });
+    expect(mockDispatch).toHaveBeenCalledTimes(2);
+  });
+
+  test("retries a failed save as soon as the browser is back online", async () => {
+    const { result } = renderAutoSave(editedProject);
+
+    act(() => {
+      result.current.requestAutoSave();
+    });
+    await failSave();
+
+    act(() => {
+      window.dispatchEvent(new Event("online"));
+    });
+    expect(mockDispatch).toHaveBeenCalledTimes(2);
+  });
+
+  test("stops retrying once unmounted", async () => {
+    const { result, unmount } = renderAutoSave(editedProject);
+
+    act(() => {
+      result.current.requestAutoSave();
+    });
+    unmount();
+    await failSave();
+    const callsAfterUnmount = mockDispatch.mock.calls.length;
+
+    act(() => {
+      vi.advanceTimersByTime(120000);
+      window.dispatchEvent(new Event("online"));
+    });
+    expect(mockDispatch).toHaveBeenCalledTimes(callsAfterUnmount);
   });
 });

@@ -2,9 +2,11 @@ import { syncProject } from "../../redux/EditorSlice";
 import {
   AUTOSAVE_THROTTLE_MS,
   clearTimerRef,
+  getAutosaveRetryDelayMs,
   getRemainingThrottleMs,
   hasOutstandingAutosaveWork,
   isInAutosaveThrottle,
+  isRetryableSaveFailure,
 } from "./autoSaveScheduling";
 import {
   hasProjectChangedForAutoSave,
@@ -17,7 +19,8 @@ import {
  * requestAutoSave: tries to save immediately, or queues when blocked/in throttle.
  * flushQueuedSave: drains the queue when run/save/throttle allows.
  * flushPendingAutoSave: force-save for navigation/pagehide; bypasses throttle.
- * Failed autosaves retry at most once per edit cycle; further attempts wait for a new edit or navigation flush.
+ * retryNow: try a queued or failed save straight away (e.g. when back online).
+ * Failed autosaves retry with backoff while the failure is retryable (network, 5xx, 408, 429).
  */
 export const createAutoSaveLifecycle = ({
   dispatch,
@@ -27,6 +30,8 @@ export const createAutoSaveLifecycle = ({
   pendingSaveWaitersRef,
   throttleTimerRef,
 }) => {
+  const retryTimerRef = { current: null };
+  let mounted = true;
   const isEnabled = () => getContext().enabled;
 
   const hasProjectChanged = () => {
@@ -74,19 +79,33 @@ export const createAutoSaveLifecycle = ({
   };
 
   const resetAutosaveRetry = () => {
-    getScheduler().autosaveRetryUsed = false;
+    getScheduler().failedAttempts = 0;
   };
 
-  const handleAutosaveFailure = () => {
-    const scheduler = getScheduler();
+  const clearRetryTimer = () => clearTimerRef(retryTimerRef);
 
-    if (scheduler.autosaveRetryUsed) {
+  const setMounted = (value) => {
+    mounted = value;
+    if (!mounted) {
+      clearRetryTimer();
+    }
+  };
+
+  const handleAutosaveFailure = (error) => {
+    if (!mounted || !isRetryableSaveFailure(error?.status)) {
       clearQueue();
       return;
     }
 
-    scheduler.autosaveRetryUsed = true;
-    enqueueSave();
+    const scheduler = getScheduler();
+    const delay = getAutosaveRetryDelayMs(scheduler.failedAttempts ?? 0);
+    scheduler.failedAttempts = (scheduler.failedAttempts ?? 0) + 1;
+
+    clearRetryTimer();
+    retryTimerRef.current = setTimeout(() => {
+      retryTimerRef.current = null;
+      retryNow();
+    }, delay);
   };
 
   // --- Throttle: 10s after a successful API save ---
@@ -152,10 +171,11 @@ export const createAutoSaveLifecycle = ({
       .unwrap()
       .then(() => {
         resetAutosaveRetry();
+        clearRetryTimer();
         startThrottle();
       })
-      .catch(() => {
-        handleAutosaveFailure();
+      .catch((error) => {
+        handleAutosaveFailure(error);
         throw new Error("autosave failed");
       })
       .finally(() => {
@@ -206,6 +226,16 @@ export const createAutoSaveLifecycle = ({
       throttleTimerRef.current = null;
       flushQueuedSave();
     }, remainingThrottle);
+  };
+
+  const retryNow = () => {
+    if (!mounted || !isEnabled()) {
+      return;
+    }
+
+    clearRetryTimer();
+    enqueueSave();
+    flushQueuedSave();
   };
 
   const requestAutoSave = () => {
@@ -283,7 +313,11 @@ export const createAutoSaveLifecycle = ({
     flushPendingAutoSave,
     hasPendingAutoSave,
     shouldFlushBeforeNavigation,
+    hasProjectChanged,
+    retryNow,
+    setMounted,
     clearThrottleTimer,
+    clearRetryTimer,
     resolveSaveWaiters,
   };
 };

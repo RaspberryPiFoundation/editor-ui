@@ -40,7 +40,7 @@ export const useAutoSaveNavigationFlush = ({
     }
 
     const handlePageHide = () => {
-      flushPendingAutoSave();
+      flushPendingAutoSave().catch(() => {});
     };
 
     const handleBeforeUnload = (event) => {
@@ -59,7 +59,8 @@ export const useAutoSaveNavigationFlush = ({
       window.removeEventListener("pagehide", handlePageHide);
       window.removeEventListener("beforeunload", handleBeforeUnload);
       lifecycle.clearThrottleTimer();
-      flushPendingAutoSave();
+      lifecycle.clearRetryTimer();
+      flushPendingAutoSave().catch(() => {});
     };
     // Omit useEffectEvent handlers from deps — they stay stable and call lifecycle via refs.
     // eslint-disable-next-line react-hooks/exhaustive-deps
