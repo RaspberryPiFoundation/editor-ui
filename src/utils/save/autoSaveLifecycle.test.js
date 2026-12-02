@@ -313,6 +313,24 @@ describe("autoSaveLifecycle", () => {
     expect(dispatch).toHaveBeenCalledTimes(1);
   });
 
+  test("a failure that cannot succeed cancels an earlier scheduled retry", async () => {
+    const { lifecycle, dispatch, inFlightSavePromiseRef, rejectSave } =
+      createLifecycle();
+
+    lifecycle.requestAutoSave();
+    const networkFailure = inFlightSavePromiseRef.current;
+    rejectSave();
+    await expect(networkFailure).rejects.toThrow("autosave failed");
+
+    lifecycle.requestAutoSave();
+    const rejectedSave = inFlightSavePromiseRef.current;
+    rejectSave({ status: 422 });
+    await expect(rejectedSave).rejects.toThrow("autosave failed");
+
+    vi.advanceTimersByTime(120000);
+    expect(dispatch).toHaveBeenCalledTimes(2);
+  });
+
   test("does not retry after the editor has unmounted", async () => {
     const { lifecycle, dispatch, inFlightSavePromiseRef, rejectSave } =
       createLifecycle();

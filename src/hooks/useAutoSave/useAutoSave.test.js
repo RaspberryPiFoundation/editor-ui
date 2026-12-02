@@ -592,6 +592,33 @@ describe("useAutoSave when saves fail", () => {
     expect(storedProject()).toBeNull();
   });
 
+  test("clears the device copy after a successful save", () => {
+    const { rerender } = renderAutoSave(project);
+    rerender({ project: editedProject });
+    act(() => {
+      vi.advanceTimersByTime(2000);
+    });
+    expect(storedProject()).toEqual(editedProject);
+
+    mockInitialComponents = editedProject.components;
+    rerender({ project: editedProject });
+
+    expect(storedProject()).toBeNull();
+  });
+
+  test("does not write the device copy if the save succeeds first", () => {
+    const { rerender } = renderAutoSave(project);
+    rerender({ project: editedProject });
+
+    mockInitialComponents = editedProject.components;
+    rerender({ project: editedProject });
+    act(() => {
+      vi.advanceTimersByTime(2000);
+    });
+
+    expect(storedProject()).toBeNull();
+  });
+
   test("restores the device copy after load so autosave sends it", () => {
     localStorage.setItem(unsavedKey, JSON.stringify(editedProject));
 

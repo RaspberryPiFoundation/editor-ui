@@ -93,6 +93,7 @@ export const createAutoSaveLifecycle = ({
 
   const handleAutosaveFailure = (error) => {
     if (!mounted || !isRetryableSaveFailure(error?.status)) {
+      clearRetryTimer();
       clearQueue();
       return;
     }

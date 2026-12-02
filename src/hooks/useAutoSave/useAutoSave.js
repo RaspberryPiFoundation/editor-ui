@@ -158,7 +158,16 @@ export const useAutoSave = ({
       getAutosaveDebounceMs(project),
     );
     return () => clearTimeout(timer);
-  }, [enabled, lifecycle, project, userId, identifier]);
+  }, [
+    enabled,
+    lifecycle,
+    project,
+    userId,
+    identifier,
+    initialComponents,
+    initialProjectName,
+    initialProjectInstructions,
+  ]);
 
   useEffect(() => {
     if (
