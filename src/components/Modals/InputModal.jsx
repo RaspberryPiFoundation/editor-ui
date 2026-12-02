@@ -3,12 +3,19 @@ import GeneralModal from "./GeneralModal";
 import NameErrorMessage from "../Editor/ErrorMessage/NameErrorMessage";
 import SelectButtons from "../../utils/SelectButtons";
 
-const InputModal = ({ inputs, ...otherProps }) => {
+const InputModal = ({ inputs, defaultCallback, ...otherProps }) => {
   const inputBox = useCallback((node) => {
     if (node) {
       node.select();
     }
   }, []);
+
+  const onKeyDown = (e) => {
+    if (e.key === "Enter" && defaultCallback) {
+      e.preventDefault();
+      defaultCallback();
+    }
+  };
 
   return (
     <GeneralModal {...otherProps}>
@@ -33,6 +40,7 @@ const InputModal = ({ inputs, ...otherProps }) => {
                     type="text"
                     id={i}
                     onChange={(e) => input.setValue(e.target.value)}
+                    onKeyDown={onKeyDown}
                     value={input.value}
                   />
                 </div>
