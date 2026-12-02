@@ -220,10 +220,11 @@ editor-wc::part(editor-root) {
 
 Custom properties let the parent application adjust supported parts of the editor's appearance without relying on its internal elements or structure. Set them on `editor-wc` so they inherit into the shadow DOM. The currently documented properties are:
 
-| Property                      | Default          | Use                                                                                    |
-| ----------------------------- | ---------------- | -------------------------------------------------------------------------------------- |
-| `--editor-margin-block-start` | `var(--space-2)` | Sets the margin above the editor panels. A value of `0` also removes their top border. |
-| `--editor-panel-radius`       | `var(--space-1)` | Sets the radius of the editor panels' top corners.                                     |
+| Property                            | Default                       | Use                                                                                       |
+| ----------------------------------- | ----------------------------- | ----------------------------------------------------------------------------------------- |
+| `--editor-margin-block-start`       | `var(--space-2)`              | Sets the margin above the editor panels. A value of `0` also removes their top border.    |
+| `--editor-panel-radius`             | `var(--space-1)`              | Sets the radius of the editor panels' top corners.                                        |
+| `--editor-resize-handle-background` | `var(--editor-color-layer-2)` | Sets the background of the space between the editor panels that holds the resize handles. |
 
 #### Instructions Sanitisation
 
@@ -293,6 +294,15 @@ Python code snippets are styled and syntax-highlighted using the `language-pytho
 ```html
 <code class="language-python">print('hello world')</code>
 ```
+
+## AI coding agents
+
+Claude Code and other agents read the same instructions and skills:
+
+- `AGENTS.md` holds the project instructions. `CLAUDE.md` is a symlink to it.
+- `.agents/skills/` holds the project skills. `.claude/skills` is a symlink to it.
+
+Add new skills under `.agents/skills/<skill-name>/SKILL.md`. Don't replace either symlink with a real file or folder. If you have an untracked `.claude/skills/` folder, move its contents into `.agents/skills/` before pulling, or git will refuse to replace it with the symlink.
 
 ## Deployment
 

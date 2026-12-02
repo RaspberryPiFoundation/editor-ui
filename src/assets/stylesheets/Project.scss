@@ -37,6 +37,10 @@
 
   --resize-handle-size: #{$resize-handle-size};
 
+  background-color: var(
+    --editor-resize-handle-background,
+    var(--editor-color-layer-2)
+  );
   gap: var(--resize-handle-size);
   margin-block-start: var(--editor-margin-block-start, var(--space-2));
 
