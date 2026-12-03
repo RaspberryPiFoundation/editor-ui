@@ -25,12 +25,15 @@ search.
 Use `git grep` and quote globs (zsh breaks unquoted ones).
 
 ```bash
-git grep -n -i "<term>" -- public/translations/en.json
-git grep -n -i "<term>" -- src cypress ':!*.snap'
+git grep -n -i -F "<term>" -- public/translations/en.json
+git grep -n -i -F "<term>" -- src cypress ':!*.snap'
 ```
 
-For each en.json key, find its usages (`git grep -n "<key>"`). Unit tests
-assert on keys (i18n is mocked); Cypress specs assert on English text.
+For each en.json key, find its usages (`git grep -n "<key>"`). Some keys are
+built at runtime (e.g. `` t(`projectTypes.${project_type}`) ``), so also grep
+each parent prefix (`git grep -n "projectTypes\."`). A key is unused only if
+no literal or template literal can produce it. Unit tests assert on keys
+(i18n is mocked); Cypress specs assert on English text.
 
 Sort matches into:
 
@@ -63,8 +66,9 @@ as `en.json` changes.
 
 ## 4. Make the change
 
-- Check the current branch first. If it isn't already for this issue, create
-  `<issue number>-<short-slug>` before editing.
+- Check the current branch first. If it isn't already for this issue, stop if
+  the working tree isn't clean, then `git fetch origin` and
+  `git switch -c <issue number>-<short-slug> origin/main` before editing.
 - Edit only `public/translations/en.json`; Crowdin overwrites other locales.
 - Keep `{{placeholders}}`, `_one`/`_other` suffixes and `<0>…</0>` tags; tag
   count must match the `Trans` `components`.
@@ -90,11 +94,12 @@ as `en.json` changes.
 yarn eslint --fix <edited js/jsx files>   # sed edits often break Prettier
 CI=true yarn test <affected test files>
 yarn lint
-python3 -c "import json; json.load(open('public/translations/en.json'))"
+python3 -c "import json, sys; json.load(open('public/translations/en.json'), object_pairs_hook=lambda p: dict(p) if len(p) == len(dict(p)) else sys.exit('duplicate key'))"
 ```
 
-Add `yarn stylelint` if SCSS changed. Don't run Cypress unless asked; name
-changed specs so they can be checked in CI.
+Add `yarn stylelint` if SCSS changed. If code changed, or when running to
+the end, also run the full suite (`CI=true yarn test --run`). Don't run Cypress
+unless asked; name changed specs so they can be checked in CI.
 
 ## 6. Checkpoint 2: what to check in the UI
 
@@ -118,13 +123,15 @@ and offer renames (step 7). Note the Crowdin cost for translation keys.
   analytics, tests) and check new names are free. Ask the user to recheck the
   UI.
 - **Translation keys:** Crowdin treats a renamed key as new, so other locales
-  fall back to English until retranslated. Rename in `en.json` and code only,
+  fall back to English until retranslated. Check the new key path doesn't
+  already exist. Rename in `en.json` and code only,
   and fix tests that check the old key is absent (they'd pass regardless).
 - Re-run the step 5 checks.
 
 ## 8. Commit and draft PR (when asked, or when running to the end)
 
-- `gh pr create --draft` from the step 4 branch.
+- From the step 4 branch, `git push -u origin HEAD`, then
+  `gh pr create --draft --title "<title>" --body-file <file>`.
 - Commits: short subject plus a line on why. One commit per kind of change,
   copy first, then rename, then key rename, so each can be reverted. Give the
   key rename commit hash for `git revert`.
