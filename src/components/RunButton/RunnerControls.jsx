@@ -76,7 +76,7 @@ const RunnerControls = ({
 
   let buttonText = t("runButton.run");
   if (isRunning) {
-    buttonText = t(stopping ? "runButton.stopping" : "runButton.stop");
+    buttonText = t(stopping ? "runButton.stoppingLabel" : "runButton.stop");
   }
 
   return (

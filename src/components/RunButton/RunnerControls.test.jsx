@@ -125,7 +125,7 @@ describe("When running and stopping code", () => {
     act(() => {
       vi.runAllTimers();
     });
-    expect(button).toHaveTextContent("runButton.stopping");
+    expect(button).toHaveTextContent("runButton.stoppingLabel");
   });
 
   test("The button keeps focus while stopping", () => {

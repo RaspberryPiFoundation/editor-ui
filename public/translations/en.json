@@ -326,7 +326,7 @@
   "runButton": {
     "run": "Run",
     "stop": "Stop",
-    "stopping": "Stopping"
+    "stoppingLabel": "Stopping"
   },
   "saveStatus": {
     "saving": "Saving",
