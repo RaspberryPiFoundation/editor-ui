@@ -505,16 +505,11 @@ describe("AiErrorMessage", () => {
       });
     });
 
-    test("Does not dispatch the event when the feedback link is clicked", () => {
-      const handler = vi.fn();
-      document.addEventListener("editor-aiHintLearnMoreLinkClicked", handler);
+    test("Does not show a feedback link in the notice", () => {
       renderAiErrorMessage();
-      fireEvent.click(screen.getByRole("link", { name: /feedback/ }));
-      document.removeEventListener(
-        "editor-aiHintLearnMoreLinkClicked",
-        handler,
-      );
-      expect(handler).not.toHaveBeenCalled();
+      expect(
+        screen.queryByRole("link", { name: /feedback/ }),
+      ).not.toBeInTheDocument();
     });
   });
 });

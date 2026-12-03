@@ -131,6 +131,11 @@ const AiErrorMessage = () => {
     );
   };
 
+  // The notice only has a learnMore tag, so pass just that component
+  const { learnMore } = getAiHintLinkComponents({
+    onLearnMoreClick: handleLearnMoreClick,
+  });
+
   return (
     <div className="ai-error-message">
       {showResult && (
@@ -163,9 +168,7 @@ const AiErrorMessage = () => {
         <p className="ai-error-message__notice">
           <Trans
             i18nKey="output.aiErrorMessages.notice"
-            components={getAiHintLinkComponents({
-              onLearnMoreClick: handleLearnMoreClick,
-            })}
+            components={{ learnMore }}
           />
         </p>
         <button
