@@ -114,7 +114,7 @@ describe("When running and stopping code", () => {
     expect(store.getState().editor.codeRunStopped).toEqual(true);
   });
 
-  test("Clicking stop changes it to 'Stopping...' after a time out", () => {
+  test("Clicking stop changes it to 'Stopping' after a time out", () => {
     store.dispatch(triggerCodeRun());
     renderControls();
     const button = screen.getByRole("button");

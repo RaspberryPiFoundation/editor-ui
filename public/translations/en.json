@@ -224,7 +224,7 @@
       "retryButtonText": "Try again",
       "aiGeneratedHint": "AI-generated hint",
       "errorText": "We were not able to generate a hint, try again later.",
-      "notice": "AI hints can be wrong. <learnMore>Learn more</learnMore> and share <feedback>feedback</feedback>",
+      "notice": "AI hints can be wrong. <learnMore>Learn more</learnMore>",
       "turnOff": "Turn off AI hints"
     },
     "limitReached": "Output limit reached. Further output is hidden, but your program is still running.",
@@ -321,12 +321,12 @@
   },
   "projectTypes": {
     "html": "HTML/CSS",
-    "python": "Python"
+    "python": "Python 3"
   },
   "runButton": {
     "run": "Run",
     "stop": "Stop",
-    "stopping": "Stopping..."
+    "stopping": "Stopping"
   },
   "saveStatus": {
     "saving": "Saving",
