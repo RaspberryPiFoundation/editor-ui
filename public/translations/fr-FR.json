@@ -216,13 +216,13 @@
       "interrupted": "Exécution interrompue"
     },
     "errorMessage": {
-      "title": "Error running your code"
+      "title": "Une erreur est survenue lors de l’exécution de votre code"
     },
     "aiErrorMessages": {
       "loadingText": "Génération d’indice",
-      "buttonText": "Generate an AI hint",
+      "buttonText": "Obtenir un indice généré par l’IA",
       "retryButtonText": "Réessayer",
-      "aiGeneratedHint": "AI-generated hint",
+      "aiGeneratedHint": "Indice généré par l’IA",
       "errorText": "Il est impossible de générer un indice. Réessayez plus tard.",
       "notice": "Les indices générés par l’IA peuvent être incorrects. <learnMore>Apprenez-en davantage</learnMore> et faites-nous part de vos <feedback>commentaires</feedback>",
       "turnOff": "Désactiver les indices générés par l’IA"
@@ -363,7 +363,7 @@
     "charity": "The Raspberry Pi Foundation, organisme de charité enregistré au Royaume-Uni sous le numéro 1129409",
     "settingsMenu": {
       "heading": "Paramètres",
-      "aiHint": "AI-generated hints",
+      "aiHint": "Indices générés par l’IA",
       "aiHintDescription": "Lorsque votre code comporte une erreur, vous pouvez générer un indice avec l’IA. Les indices ne vous donnent pas la réponse et peuvent être incorrects. Apprenez-en davantage sur <learnMore>le fonctionnement des indices générés par l’IA</learnMore> ou <feedback>faites-nous part de vos commentaires</feedback>.",
       "textSize": "Taille du texte",
       "theme": "Thème",
