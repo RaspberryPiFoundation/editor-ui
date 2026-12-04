@@ -52,8 +52,12 @@ Show a table per key: old text, new text or removed, usages, affected tests.
 List related and not-visible matches separately and ask whether to include
 them. Don't edit until confirmed. Also raise:
 
-- **Tag count changes:** other locales keep the old `Trans` tags until Crowdin
-  syncs, so they may show old wording without its link.
+- **Tag changes:** other locales keep the old `Trans` tags until Crowdin
+  syncs. Say which components stay passed for them (step 4) and that a
+  follow-up should drop them after the sync.
+
+Ask your questions as one numbered list with your recommended answer for
+each, so the user can reply "defaults".
 
 For simple changes, offer to **run to the end**: steps 4, 5 and 8 with no
 renames and no checkpoint 2, then give the UI checks (step 6) with the PR
@@ -66,23 +70,33 @@ as `en.json` changes.
 
 ## 4. Make the change
 
-- Check the current branch first. If it isn't already for this issue, stop if
-  the working tree isn't clean, then `git fetch origin` and
+- Work in the current checkout; don't edit files in other worktrees.
+- Check the current branch first. A branch is for this issue if its name
+  starts with `<issue number>-`. If it isn't, stop if the working tree isn't
+  clean, then `git fetch origin` and
   `git switch -c <issue number>-<short-slug> origin/main` before editing.
 - Edit only `public/translations/en.json`; Crowdin overwrites other locales.
-- Keep `{{placeholders}}`, `_one`/`_other` suffixes and `<0>…</0>` tags; tag
-  count must match the `Trans` `components`.
+- Keep `{{placeholders}}`, `_one`/`_other` suffixes and `Trans` tags, both
+  numbered (`<0>…</0>`) and named (`<learnMore>…</learnMore>`). Every tag in
+  the string needs a matching key in the `Trans` `components`: an unmatched
+  tag renders as literal text (users see `<feedback>commentaires</feedback>`),
+  while an unused component is ignored.
+- **Removing a tag:** other locales still have it until Crowdin syncs, so
+  remove it from `en.json` but keep passing its component (and what it uses,
+  such as URL constants). English ignores it; other locales keep a working
+  link. Tell the user and note the follow-up in the PR. Don't rename a tag:
+  other locales would show the old one as raw text.
 - **Removing a key needs a code change**, or the page shows the raw key.
   Remove or adjust the `t()` usage (use optional props where they exist) and
   tell the user.
 - If an element would be left empty or broken, or needs restructuring, ask.
 - Remove what only the removed element used (URL constants, imports, SCSS);
-  grep to confirm.
-- When code changes (a key removed, `Trans` tags changed, an element removed
-  or restructured), go red then green: add or adjust a test, run it and
-  confirm it fails, then make it pass. A plain rewording needs no new unit
-  test, because unit tests assert on keys. Either way, rename test titles that
-  mention the old wording.
+  grep to confirm. Components kept for other locales stay.
+- When code changes (a key removed, `Trans` `components` changed, an element
+  removed or restructured), go red then green: add or adjust a test, run it
+  and confirm it fails, then make it pass. Show the failing output in your
+  report. A plain rewording needs no new unit test, because unit tests assert
+  on keys. Either way, rename test titles that mention the old wording.
 - The global `react-i18next` mock (`src/utils/setupTests.vitest.js`) drops
   `Trans` `components`. To test links, add a local `vi.mock` like the one in
   `src/components/Editor/AiErrorMessage/AiErrorMessage.test.jsx`.
@@ -100,6 +114,37 @@ python3 -c "import json, sys; json.load(open('public/translations/en.json'), obj
 Add `yarn stylelint` if SCSS changed. If code changed, or when running to
 the end, also run the full suite (`CI=true yarn test --run`). Don't run Cypress
 unless asked; name changed specs so they can be checked in CI.
+
+Then check the diff against the plan:
+
+```bash
+git diff --name-only origin/main -- public/translations   # en.json only
+git grep -n -i -F "<old text>" -- cypress                 # nothing left
+git grep -n "<removed key>" -- src cypress                # nothing left
+```
+
+List keys whose placeholders or tags changed, or that were added or removed:
+
+```bash
+git show origin/main:public/translations/en.json | python3 -c "
+import json, re, sys
+def flat(o, p=''):
+    for k, v in o.items():
+        yield from flat(v, p + k + '.') if isinstance(v, dict) else [(p + k, v)]
+old = dict(flat(json.load(sys.stdin)))
+new = dict(flat(json.load(open('public/translations/en.json'))))
+marks = lambda s: sorted(re.findall(r'{{\s*\w+\s*}}|</?\w+\s*/?>', s))
+for k in sorted(old.keys() | new.keys()):
+    if k not in new: print('removed:', k)
+    elif k not in old: print('added:', k)
+    elif marks(old[k]) != marks(new[k]): print('changed:', k, marks(old[k]), '->', marks(new[k]))
+"
+```
+
+Every line must be in the confirmed plan. For each key with tags, the tag
+names must match the keys of its `Trans` `components`, apart from components
+kept for removed tags. Compare the whole diff with the checkpoint 1 table and
+flag anything that wasn't agreed.
 
 ## 6. Checkpoint 2: what to check in the UI
 
@@ -133,11 +178,24 @@ and offer renames (step 7). Note the Crowdin cost for translation keys.
 - From the step 4 branch, `git push -u origin HEAD`, then
   `gh pr create --draft --title "<title>" --body-file <file>`.
 - Commits: short subject plus a line on why. One commit per kind of change,
-  copy first, then rename, then key rename, so each can be reverted. Give the
-  key rename commit hash for `git revert`.
-- PR description: link `owner/repo#number`, where the change shows, only
-  `en.json` edited (Crowdin does the rest), any renames, references left out
-  on purpose.
+  in this order, so each can be reverted:
+  1. copy: `en.json`, test titles, Cypress text
+  2. code: components, tests, removed constants or styles
+  3. renames: components, files, classes, ids
+  4. key renames
+
+  Skip kinds with no changes. Before pushing, check
+  `git log --stat origin/main..HEAD` matches. Give the key rename commit hash
+  for `git revert`.
+- PR description:
+  - `Closes owner/repo#number` if the PR does everything the issue asks,
+    otherwise `Part of owner/repo#number`
+  - where the change shows, only `en.json` edited (Crowdin does the rest),
+    any renames, references left out on purpose
+  - components kept for other locales, and the follow-up to drop them
+  - if the user hasn't confirmed the UI checks (e.g. when running to the
+    end), say they're still to do and list them; never claim the UI was
+    checked
 - Offer a `## Screenshots` before/after table (desktop and mobile rows);
   Macroscope needs screenshots to approve. Fill it with the
   `github-attachments` skill if the user gives file paths, or leave the cells
