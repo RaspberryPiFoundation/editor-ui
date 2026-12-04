@@ -105,7 +105,7 @@ const createLifecycle = ({
     inFlightSavePromiseRef,
     pendingSaveWaitersRef,
     resolveSave: () => resolveSave(saveAction),
-    rejectSave: () => rejectSave(new Error("save failed")),
+    rejectSave: (error = new Error("save failed")) => rejectSave(error),
   };
 };
 
@@ -216,7 +216,7 @@ describe("autoSaveLifecycle", () => {
     await expect(flushPromise).rejects.toThrow("autosave failed");
   });
 
-  test("autosave retries at most once after failure", async () => {
+  test("failed autosave retries with backoff, not immediately", async () => {
     const {
       lifecycle,
       dispatch,
@@ -226,22 +226,127 @@ describe("autoSaveLifecycle", () => {
     } = createLifecycle();
 
     lifecycle.requestAutoSave();
-    expect(dispatch).toHaveBeenCalledTimes(1);
-
     const firstSavePromise = inFlightSavePromiseRef.current;
     rejectSave();
     await expect(firstSavePromise).rejects.toThrow("autosave failed");
+    expect(dispatch).toHaveBeenCalledTimes(1);
+    expect(schedulerState.failedAttempts).toBe(1);
+
+    vi.advanceTimersByTime(1999);
+    expect(dispatch).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(1);
     expect(dispatch).toHaveBeenCalledTimes(2);
-    expect(schedulerState.autosaveRetryUsed).toBe(true);
-    expect(schedulerState.queued).toBe(false);
 
     const retrySavePromise = inFlightSavePromiseRef.current;
     rejectSave();
     await expect(retrySavePromise).rejects.toThrow("autosave failed");
+
+    vi.advanceTimersByTime(4999);
+    expect(dispatch).toHaveBeenCalledTimes(2);
+    vi.advanceTimersByTime(1);
+    expect(dispatch).toHaveBeenCalledTimes(3);
+  });
+
+  test("keeps retrying while the save keeps failing", async () => {
+    const { lifecycle, dispatch, inFlightSavePromiseRef, rejectSave } =
+      createLifecycle();
+
+    lifecycle.requestAutoSave();
+    for (let attempt = 1; attempt <= 7; attempt++) {
+      const savePromise = inFlightSavePromiseRef.current;
+      rejectSave();
+      await expect(savePromise).rejects.toThrow("autosave failed");
+      vi.advanceTimersByTime(60000);
+      expect(dispatch).toHaveBeenCalledTimes(attempt + 1);
+    }
+  });
+
+  test("successful retry resets the backoff", async () => {
+    const {
+      lifecycle,
+      schedulerState,
+      inFlightSavePromiseRef,
+      rejectSave,
+      resolveSave,
+    } = createLifecycle();
+
+    lifecycle.requestAutoSave();
+    const firstSavePromise = inFlightSavePromiseRef.current;
+    rejectSave();
+    await expect(firstSavePromise).rejects.toThrow("autosave failed");
+
+    vi.advanceTimersByTime(2000);
+    await completeInFlightSave({ inFlightSavePromiseRef, resolveSave });
+    expect(schedulerState.failedAttempts).toBe(0);
+  });
+
+  test("retryNow saves straight away after a failure", async () => {
+    const { lifecycle, dispatch, inFlightSavePromiseRef, rejectSave } =
+      createLifecycle();
+
+    lifecycle.requestAutoSave();
+    const firstSavePromise = inFlightSavePromiseRef.current;
+    rejectSave();
+    await expect(firstSavePromise).rejects.toThrow("autosave failed");
+
+    lifecycle.retryNow();
     expect(dispatch).toHaveBeenCalledTimes(2);
   });
 
-  test("requestAutoSave after exhausted retries attempts save again", async () => {
+  test("retryNow does nothing when the project is unchanged", () => {
+    const { lifecycle, dispatch } = createLifecycle({ context: { project } });
+
+    lifecycle.retryNow();
+    expect(dispatch).not.toHaveBeenCalled();
+  });
+
+  test("does not retry a failure that cannot succeed on retry", async () => {
+    const { lifecycle, dispatch, inFlightSavePromiseRef, rejectSave } =
+      createLifecycle();
+
+    lifecycle.requestAutoSave();
+    const savePromise = inFlightSavePromiseRef.current;
+    rejectSave({ status: 422 });
+    await expect(savePromise).rejects.toThrow("autosave failed");
+
+    vi.advanceTimersByTime(120000);
+    expect(dispatch).toHaveBeenCalledTimes(1);
+  });
+
+  test("a failure that cannot succeed cancels an earlier scheduled retry", async () => {
+    const { lifecycle, dispatch, inFlightSavePromiseRef, rejectSave } =
+      createLifecycle();
+
+    lifecycle.requestAutoSave();
+    const networkFailure = inFlightSavePromiseRef.current;
+    rejectSave();
+    await expect(networkFailure).rejects.toThrow("autosave failed");
+
+    lifecycle.requestAutoSave();
+    const rejectedSave = inFlightSavePromiseRef.current;
+    rejectSave({ status: 422 });
+    await expect(rejectedSave).rejects.toThrow("autosave failed");
+
+    vi.advanceTimersByTime(120000);
+    expect(dispatch).toHaveBeenCalledTimes(2);
+  });
+
+  test("does not retry after the editor has unmounted", async () => {
+    const { lifecycle, dispatch, inFlightSavePromiseRef, rejectSave } =
+      createLifecycle();
+
+    lifecycle.requestAutoSave();
+    const savePromise = inFlightSavePromiseRef.current;
+    lifecycle.setMounted(false);
+    rejectSave();
+    await expect(savePromise).rejects.toThrow("autosave failed");
+
+    vi.advanceTimersByTime(120000);
+    lifecycle.retryNow();
+    expect(dispatch).toHaveBeenCalledTimes(1);
+  });
+
+  test("requestAutoSave after a failure attempts save again", async () => {
     const {
       lifecycle,
       dispatch,
@@ -255,15 +360,11 @@ describe("autoSaveLifecycle", () => {
     rejectSave();
     await expect(firstSavePromise).rejects.toThrow("autosave failed");
 
-    const retrySavePromise = inFlightSavePromiseRef.current;
-    rejectSave();
-    await expect(retrySavePromise).rejects.toThrow("autosave failed");
+    lifecycle.requestAutoSave();
     expect(dispatch).toHaveBeenCalledTimes(2);
 
-    lifecycle.requestAutoSave();
-    expect(dispatch).toHaveBeenCalledTimes(3);
-
     await completeInFlightSave({ inFlightSavePromiseRef, resolveSave });
-    expect(dispatch).toHaveBeenCalledTimes(3);
+    vi.advanceTimersByTime(120000);
+    expect(dispatch).toHaveBeenCalledTimes(2);
   });
 });

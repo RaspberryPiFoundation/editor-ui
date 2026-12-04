@@ -1,6 +1,13 @@
 import { useEffect, useEffectEvent, useRef } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { isEligibleForAutoSave } from "../../utils/save/autoSaveLogic";
+import { getAutosaveDebounceMs } from "../../utils/save/autoSaveScheduling";
+import { restoreUnsavedChanges } from "../../redux/EditorSlice";
+import {
+  clearUnsavedProject,
+  persistUnsavedProject,
+  readUnsavedProject,
+} from "../useLocalProjectBackup";
 import { createAutoSaveLifecycle } from "../../utils/save/autoSaveLifecycle";
 import { useAutoSaveDebounce } from "./useAutoSaveDebounce";
 import { useAutoSaveNavigationFlush } from "./useAutoSaveNavigationFlush";
@@ -31,6 +38,9 @@ import { useAutoSaveRunDeferral } from "./useAutoSaveRunDeferral";
  * - Navigation flush (pagehide / host API) — useAutoSaveNavigationFlush / autoSaveLifecycle
  *   - Persist unsaved changes before the user leaves, even during throttle
  *   - Warn the user on beforeunload when there are dirty changes that autosave would normally handle
+ * - Failed saves retry with backoff, and straight away when the browser comes back online
+ * - Device copy of unsaved changes (localStorage), so they survive a refresh while saves fail
+ *   - Restored once after load without resetting the saved snapshot, so autosave sends it
  *
  * Debounce and throttle work in sequence: debounce waits for a pause in editing before calling
  * requestAutoSave; throttle then limits how often a successful API save can run (at most once
@@ -60,6 +70,7 @@ export const useAutoSave = ({
   const initialProjectInstructions = useSelector(
     (state) => state.editor.initialProjectInstructions,
   );
+  const loading = useSelector((state) => state.editor.loading);
 
   const enabled = enabledProp ?? isEligibleForAutoSave(user, project);
 
@@ -83,7 +94,7 @@ export const useAutoSave = ({
     queued: false, // queue: set when blocked or in throttle
     inFlight: false, // in-flight: blocks new saves; pairs with queue
     lastCompletedAt: null, // throttle: timestamp for 10s window (see below)
-    autosaveRetryUsed: false, // at most one automatic retry after autosave failure
+    failedAttempts: 0, // retry backoff step after autosave failures
   });
   const inFlightSavePromiseRef = useRef(null); // in-flight: await before flush
   const pendingSaveWaitersRef = useRef([]); // queue: wait for Redux save to finish
@@ -120,6 +131,83 @@ export const useAutoSave = ({
   const shouldFlushBeforeNavigation = useEffectEvent(() =>
     lifecycle.shouldFlushBeforeNavigation(),
   );
+
+  useEffect(() => {
+    lifecycle.setMounted(true);
+    return () => lifecycle.setMounted(false);
+  }, [lifecycle]);
+
+  // --- Device copy of unsaved changes ---
+  const userId = user?.profile?.user;
+  const identifier = project?.identifier;
+  const restoredIdentifierRef = useRef(null);
+
+  // Must stay above the restore effect so it skips the render that restores.
+  useEffect(() => {
+    if (!enabled || restoredIdentifierRef.current !== identifier) {
+      return;
+    }
+
+    if (!lifecycle.hasProjectChanged()) {
+      clearUnsavedProject(userId, identifier);
+      return;
+    }
+
+    const timer = setTimeout(
+      () => persistUnsavedProject(userId, project),
+      getAutosaveDebounceMs(project),
+    );
+    return () => clearTimeout(timer);
+  }, [
+    enabled,
+    lifecycle,
+    project,
+    userId,
+    identifier,
+    initialComponents,
+    initialProjectName,
+    initialProjectInstructions,
+  ]);
+
+  useEffect(() => {
+    if (
+      !enabled ||
+      loading !== "success" ||
+      restoredIdentifierRef.current === identifier
+    ) {
+      return;
+    }
+    restoredIdentifierRef.current = identifier;
+
+    const unsavedProject = readUnsavedProject(userId, identifier);
+    if (unsavedProject && !lifecycle.hasProjectChanged()) {
+      dispatch(restoreUnsavedChanges(unsavedProject));
+    }
+  }, [enabled, loading, lifecycle, dispatch, userId, identifier]);
+
+  useEffect(() => {
+    if (!enabled) {
+      return;
+    }
+
+    const handlePageHide = () => {
+      const currentProject = contextRef.current.project;
+      if (
+        restoredIdentifierRef.current === currentProject?.identifier &&
+        lifecycle.hasProjectChanged()
+      ) {
+        persistUnsavedProject(userId, currentProject);
+      }
+    };
+    const handleOnline = () => lifecycle.retryNow();
+
+    window.addEventListener("pagehide", handlePageHide);
+    window.addEventListener("online", handleOnline);
+    return () => {
+      window.removeEventListener("pagehide", handlePageHide);
+      window.removeEventListener("online", handleOnline);
+    };
+  }, [enabled, lifecycle, userId]);
 
   // Unblocks flushPendingAutoSave when Redux save leaves "pending"
   // and drains any autosave that was queued while pending.
