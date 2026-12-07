@@ -87,13 +87,13 @@ export const createAutoSaveLifecycle = ({
   const projectVersion = (project) =>
     versionOf(project?.components, project?.name, project?.instructions);
 
-  const keepUnsavedCopy = () => {
+  const keepUnsavedCopy = (basedOn = savedVersion()) => {
     try {
       localStorage.setItem(
         unsavedCopyKey(),
         JSON.stringify({
           project: getContext().project,
-          savedVersion: savedVersion(),
+          savedVersion: basedOn,
         }),
       );
     } catch {
@@ -236,9 +236,11 @@ export const createAutoSaveLifecycle = ({
       }),
     )
       .unwrap()
-      .then(() => {
+      .then(({ project: savedProject }) => {
         if (projectVersion(getContext().project) === projectVersion(project)) {
           clearUnsavedCopy();
+        } else {
+          keepUnsavedCopy(projectVersion(savedProject));
         }
         resetAutosaveRetry();
         clearRetryTimer();

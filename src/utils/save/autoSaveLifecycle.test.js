@@ -70,7 +70,7 @@ const createLifecycle = ({
         if (action?.error) {
           throw action.error;
         }
-        return action;
+        return action.payload;
       });
     return thunkPromise;
   });
@@ -104,7 +104,8 @@ const createLifecycle = ({
     baseContext,
     inFlightSavePromiseRef,
     pendingSaveWaitersRef,
-    resolveSave: () => resolveSave(saveAction),
+    resolveSave: (savedProject = editedProject) =>
+      resolveSave({ ...saveAction, payload: { project: savedProject } }),
     rejectSave: (error = new Error("save failed")) => rejectSave(error),
   };
 };
@@ -438,6 +439,25 @@ describe("autoSaveLifecycle unsaved copy", () => {
     await completeInFlightSave({ inFlightSavePromiseRef, resolveSave });
 
     expect(storedCopy()).not.toBeNull();
+  });
+
+  test("a copy of edits made while saving is restorable against the newly saved version", async () => {
+    const { lifecycle, baseContext, inFlightSavePromiseRef, resolveSave } =
+      createLifecycle();
+    const editedWhileSaving = { ...editedProject, name: "renamed" };
+
+    lifecycle.requestAutoSave();
+    baseContext.project = editedWhileSaving;
+    await completeInFlightSave({ inFlightSavePromiseRef, resolveSave });
+
+    const { lifecycle: afterReload } = createLifecycle({
+      context: {
+        project: editedProject,
+        initialComponents: editedProject.components,
+        initialProjectName: editedProject.name,
+      },
+    });
+    expect(afterReload.getRestorableUnsavedCopy()).toEqual(editedWhileSaving);
   });
 
   test("requestAutoSave clears the copy when the project is back to the saved version", () => {
