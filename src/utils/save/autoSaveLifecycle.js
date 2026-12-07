@@ -21,6 +21,11 @@ import {
  * flushPendingAutoSave: force-save for navigation/pagehide; bypasses throttle.
  * retryNow: try a queued or failed save straight away (e.g. when back online).
  * Failed autosaves retry with backoff while the failure is retryable (network, 5xx, 408, 429).
+ *
+ * Unsaved copy: before each save attempt the project is copied to localStorage with the
+ * saved version it was based on, and the copy is cleared once that save succeeds.
+ * getRestorableUnsavedCopy returns it after a reload only if the server still has that
+ * saved version, so a newer save from another device is never overwritten.
  */
 export const createAutoSaveLifecycle = ({
   dispatch,
@@ -31,7 +36,7 @@ export const createAutoSaveLifecycle = ({
   throttleTimerRef,
 }) => {
   const retryTimerRef = { current: null };
-  let mounted = true;
+  let active = true;
   const isEnabled = () => getContext().enabled;
 
   const hasProjectChanged = () => {
@@ -46,6 +51,67 @@ export const createAutoSaveLifecycle = ({
       initialName: initialProjectName,
       initialInstructions: initialProjectInstructions,
     });
+  };
+
+  // --- Unsaved copy in localStorage ---
+
+  const unsavedCopyKey = () => {
+    const { user, project } = getContext();
+    return `editor-unsaved:${user?.profile?.user}:${project?.identifier}`;
+  };
+
+  const versionOf = (components, name, instructions) =>
+    JSON.stringify({
+      components: (components ?? []).map(({ name, extension, content }) => ({
+        name,
+        extension,
+        content,
+      })),
+      name: name ?? null,
+      instructions: instructions ?? null,
+    });
+
+  const savedVersion = () => {
+    const {
+      initialComponents,
+      initialProjectName,
+      initialProjectInstructions,
+    } = getContext();
+    return versionOf(
+      initialComponents,
+      initialProjectName,
+      initialProjectInstructions,
+    );
+  };
+
+  const projectVersion = (project) =>
+    versionOf(project?.components, project?.name, project?.instructions);
+
+  const keepUnsavedCopy = () => {
+    try {
+      localStorage.setItem(
+        unsavedCopyKey(),
+        JSON.stringify({
+          project: getContext().project,
+          savedVersion: savedVersion(),
+        }),
+      );
+    } catch {
+      // Storage full or unavailable: autosave still retries from memory.
+    }
+  };
+
+  const clearUnsavedCopy = () => {
+    localStorage.removeItem(unsavedCopyKey());
+  };
+
+  const getRestorableUnsavedCopy = () => {
+    try {
+      const copy = JSON.parse(localStorage.getItem(unsavedCopyKey()));
+      return copy?.savedVersion === savedVersion() ? copy.project : null;
+    } catch {
+      return null;
+    }
   };
 
   // --- Queue: edits while blocked, in-flight, or in throttle ---
@@ -84,15 +150,15 @@ export const createAutoSaveLifecycle = ({
 
   const clearRetryTimer = () => clearTimerRef(retryTimerRef);
 
-  const setMounted = (value) => {
-    mounted = value;
-    if (!mounted) {
+  const setActive = (value) => {
+    active = value;
+    if (!active) {
       clearRetryTimer();
     }
   };
 
   const handleAutosaveFailure = (error) => {
-    if (!mounted || !isRetryableSaveFailure(error?.status)) {
+    if (!active || !isRetryableSaveFailure(error?.status)) {
       clearRetryTimer();
       clearQueue();
       return;
@@ -171,6 +237,9 @@ export const createAutoSaveLifecycle = ({
     )
       .unwrap()
       .then(() => {
+        if (projectVersion(getContext().project) === projectVersion(project)) {
+          clearUnsavedCopy();
+        }
         resetAutosaveRetry();
         clearRetryTimer();
         startThrottle();
@@ -230,7 +299,7 @@ export const createAutoSaveLifecycle = ({
   };
 
   const retryNow = () => {
-    if (!mounted || !isEnabled()) {
+    if (!active || !isEnabled()) {
       return;
     }
 
@@ -247,8 +316,11 @@ export const createAutoSaveLifecycle = ({
     resetAutosaveRetry();
 
     if (!hasProjectChanged()) {
+      clearUnsavedCopy();
       return;
     }
+
+    keepUnsavedCopy();
 
     if (isSaveBlocked()) {
       enqueueSave();
@@ -287,6 +359,10 @@ export const createAutoSaveLifecycle = ({
       return;
     }
 
+    if (hasProjectChanged()) {
+      keepUnsavedCopy();
+    }
+
     resetAutosaveRetry();
 
     await waitForInFlightSave();
@@ -315,8 +391,9 @@ export const createAutoSaveLifecycle = ({
     hasPendingAutoSave,
     shouldFlushBeforeNavigation,
     hasProjectChanged,
+    getRestorableUnsavedCopy,
     retryNow,
-    setMounted,
+    setActive,
     clearThrottleTimer,
     clearRetryTimer,
     resolveSaveWaiters,

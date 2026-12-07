@@ -6,6 +6,7 @@ import {
 
 /**
  * Python/HTML navigation flush: pagehide / beforeunload and project host API.
+ * Also retries a failed autosave when the browser comes back online.
  *
  * flushPendingAutoSave (in lifecycle) bypasses throttle and waits for in-flight work.
  */
@@ -39,6 +40,8 @@ export const useAutoSaveNavigationFlush = ({
       return;
     }
 
+    lifecycle.setActive(true);
+
     const handlePageHide = () => {
       flushPendingAutoSave().catch(() => {});
     };
@@ -52,14 +55,18 @@ export const useAutoSaveNavigationFlush = ({
       event.returnValue = "";
     };
 
+    const handleOnline = () => lifecycle.retryNow();
+
     window.addEventListener("pagehide", handlePageHide);
     window.addEventListener("beforeunload", handleBeforeUnload);
+    window.addEventListener("online", handleOnline);
 
     return () => {
       window.removeEventListener("pagehide", handlePageHide);
       window.removeEventListener("beforeunload", handleBeforeUnload);
+      window.removeEventListener("online", handleOnline);
       lifecycle.clearThrottleTimer();
-      lifecycle.clearRetryTimer();
+      lifecycle.setActive(false);
       flushPendingAutoSave().catch(() => {});
     };
     // Omit useEffectEvent handlers from deps — they stay stable and call lifecycle via refs.

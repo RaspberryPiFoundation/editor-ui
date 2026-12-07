@@ -331,13 +331,13 @@ describe("autoSaveLifecycle", () => {
     expect(dispatch).toHaveBeenCalledTimes(2);
   });
 
-  test("does not retry after the editor has unmounted", async () => {
+  test("does not retry once inactive", async () => {
     const { lifecycle, dispatch, inFlightSavePromiseRef, rejectSave } =
       createLifecycle();
 
     lifecycle.requestAutoSave();
     const savePromise = inFlightSavePromiseRef.current;
-    lifecycle.setMounted(false);
+    lifecycle.setActive(false);
     rejectSave();
     await expect(savePromise).rejects.toThrow("autosave failed");
 
@@ -366,5 +366,112 @@ describe("autoSaveLifecycle", () => {
     await completeInFlightSave({ inFlightSavePromiseRef, resolveSave });
     vi.advanceTimersByTime(120000);
     expect(dispatch).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("autoSaveLifecycle unsaved copy", () => {
+  const unsavedKey = "editor-unsaved:author-id:hello-world-project";
+  const storedCopy = () => JSON.parse(localStorage.getItem(unsavedKey));
+
+  beforeEach(() => localStorage.clear());
+
+  test("requestAutoSave keeps a copy before saving", () => {
+    const { lifecycle } = createLifecycle();
+
+    lifecycle.requestAutoSave();
+
+    expect(storedCopy().project).toEqual(editedProject);
+  });
+
+  test("flushPendingAutoSave keeps a copy straight away", () => {
+    const { lifecycle } = createLifecycle();
+
+    lifecycle.flushPendingAutoSave();
+
+    expect(storedCopy().project).toEqual(editedProject);
+  });
+
+  test("a failed save keeps the copy", async () => {
+    const { lifecycle, inFlightSavePromiseRef, rejectSave } = createLifecycle();
+
+    lifecycle.requestAutoSave();
+    const savePromise = inFlightSavePromiseRef.current;
+    rejectSave();
+    await expect(savePromise).rejects.toThrow("autosave failed");
+
+    expect(storedCopy().project).toEqual(editedProject);
+  });
+
+  test("a successful save clears the copy", async () => {
+    const { lifecycle, inFlightSavePromiseRef, resolveSave } =
+      createLifecycle();
+
+    lifecycle.requestAutoSave();
+    await completeInFlightSave({ inFlightSavePromiseRef, resolveSave });
+
+    expect(storedCopy()).toBeNull();
+  });
+
+  test("clears the copy when the saved project only gained file ids", async () => {
+    const { lifecycle, baseContext, inFlightSavePromiseRef, resolveSave } =
+      createLifecycle();
+
+    lifecycle.requestAutoSave();
+    baseContext.project = {
+      ...editedProject,
+      components: editedProject.components.map((component) => ({
+        ...component,
+        id: "saved-id",
+      })),
+    };
+    await completeInFlightSave({ inFlightSavePromiseRef, resolveSave });
+
+    expect(storedCopy()).toBeNull();
+  });
+
+  test("keeps the copy if the project changed while saving", async () => {
+    const { lifecycle, baseContext, inFlightSavePromiseRef, resolveSave } =
+      createLifecycle();
+
+    lifecycle.requestAutoSave();
+    baseContext.project = { ...editedProject, name: "renamed" };
+    await completeInFlightSave({ inFlightSavePromiseRef, resolveSave });
+
+    expect(storedCopy()).not.toBeNull();
+  });
+
+  test("requestAutoSave clears the copy when the project is back to the saved version", () => {
+    localStorage.setItem(
+      unsavedKey,
+      JSON.stringify({ project: editedProject }),
+    );
+    const { lifecycle } = createLifecycle({ context: { project } });
+
+    lifecycle.requestAutoSave();
+
+    expect(storedCopy()).toBeNull();
+  });
+
+  test("a copy is restorable while the server still has the version it was based on", () => {
+    createLifecycle().lifecycle.requestAutoSave();
+
+    const { lifecycle: afterReload } = createLifecycle({
+      context: { project },
+    });
+
+    expect(afterReload.getRestorableUnsavedCopy()).toEqual(editedProject);
+  });
+
+  test("a copy is not restorable once the project was saved elsewhere", () => {
+    createLifecycle().lifecycle.requestAutoSave();
+
+    const savedElsewhere = [
+      { name: "main", extension: "py", content: "# saved on another device" },
+    ];
+    const { lifecycle: afterReload } = createLifecycle({
+      context: { project, initialComponents: savedElsewhere },
+    });
+
+    expect(afterReload.getRestorableUnsavedCopy()).toBeNull();
   });
 });

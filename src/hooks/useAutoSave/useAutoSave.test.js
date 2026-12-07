@@ -535,7 +535,22 @@ describe("useAutoSave", () => {
 
 describe("useAutoSave when saves fail", () => {
   const unsavedKey = `editor-unsaved:${user1.profile.user}:${project.identifier}`;
-  const storedProject = () => JSON.parse(localStorage.getItem(unsavedKey));
+  const savedVersionOf = (components) =>
+    JSON.stringify({
+      components,
+      name: project.name,
+      instructions: null,
+    });
+  const storeCopy = (copiedProject, basedOn = initialComponents) =>
+    localStorage.setItem(
+      unsavedKey,
+      JSON.stringify({
+        project: copiedProject,
+        savedVersion: savedVersionOf(basedOn),
+      }),
+    );
+  const storedProject = () =>
+    JSON.parse(localStorage.getItem(unsavedKey))?.project ?? null;
 
   const renderAutoSave = (initialProject) =>
     renderHook(
@@ -561,9 +576,8 @@ describe("useAutoSave when saves fail", () => {
     localStorage.clear();
   });
 
-  test("keeps a device copy of unsaved edits", () => {
-    const { rerender } = renderAutoSave(project);
-    rerender({ project: editedProject });
+  test("keeps a device copy when a save is attempted", () => {
+    renderAutoSave(editedProject);
 
     act(() => {
       vi.advanceTimersByTime(2000);
@@ -572,55 +586,16 @@ describe("useAutoSave when saves fail", () => {
     expect(storedProject()).toEqual(editedProject);
   });
 
-  test("writes the device copy straight away when the page is hidden", () => {
-    const { rerender } = renderAutoSave(project);
-    rerender({ project: editedProject });
+  test("keeps a device copy straight away when the page is hidden", () => {
+    renderAutoSave(editedProject);
 
     window.dispatchEvent(new Event("pagehide"));
 
     expect(storedProject()).toEqual(editedProject);
   });
 
-  test("clears the device copy once the project matches the saved version", () => {
-    localStorage.setItem(unsavedKey, JSON.stringify(editedProject));
-    mockLoading = "pending";
-    const { rerender } = renderAutoSave(project);
-    mockLoading = "success";
-    rerender({ project });
-    rerender({ project: { ...project } });
-
-    expect(storedProject()).toBeNull();
-  });
-
-  test("clears the device copy after a successful save", () => {
-    const { rerender } = renderAutoSave(project);
-    rerender({ project: editedProject });
-    act(() => {
-      vi.advanceTimersByTime(2000);
-    });
-    expect(storedProject()).toEqual(editedProject);
-
-    mockInitialComponents = editedProject.components;
-    rerender({ project: editedProject });
-
-    expect(storedProject()).toBeNull();
-  });
-
-  test("does not write the device copy if the save succeeds first", () => {
-    const { rerender } = renderAutoSave(project);
-    rerender({ project: editedProject });
-
-    mockInitialComponents = editedProject.components;
-    rerender({ project: editedProject });
-    act(() => {
-      vi.advanceTimersByTime(2000);
-    });
-
-    expect(storedProject()).toBeNull();
-  });
-
   test("restores the device copy after load so autosave sends it", () => {
-    localStorage.setItem(unsavedKey, JSON.stringify(editedProject));
+    storeCopy(editedProject);
 
     renderAutoSave(project);
 
@@ -629,8 +604,18 @@ describe("useAutoSave when saves fail", () => {
     );
   });
 
+  test("does not restore a copy when the project was saved elsewhere since", () => {
+    storeCopy(editedProject, [
+      { name: "main", extension: "py", content: "# older version" },
+    ]);
+
+    renderAutoSave(project);
+
+    expect(mockDispatch).not.toHaveBeenCalled();
+  });
+
   test("does not restore before the project has loaded", () => {
-    localStorage.setItem(unsavedKey, JSON.stringify(editedProject));
+    storeCopy(editedProject);
     mockLoading = "pending";
 
     renderAutoSave(project);
@@ -641,7 +626,10 @@ describe("useAutoSave when saves fail", () => {
   test("does not restore another user's device copy", () => {
     localStorage.setItem(
       `editor-unsaved:someone-else:${project.identifier}`,
-      JSON.stringify(editedProject),
+      JSON.stringify({
+        project: editedProject,
+        savedVersion: savedVersionOf(initialComponents),
+      }),
     );
 
     renderAutoSave(project);
