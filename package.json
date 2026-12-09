@@ -127,7 +127,7 @@
     "postcss": "^8.5.23",
     "prettier": "^3.8.1",
     "redux-mock-store": "^1.5.4",
-    "rollup-plugin-visualizer": "^7.0.1",
+    "rollup-plugin-visualizer": "^7.3.0",
     "sass": "^1.108.2",
     "stylelint": "^17.4.0",
     "stylelint-config-recommended-scss": "17.0.0",
