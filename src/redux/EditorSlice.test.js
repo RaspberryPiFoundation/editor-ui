@@ -28,6 +28,7 @@ import reducer, {
   setAiErrorsEnabled,
   openAiHintSettings,
   clearAiHintToggleFocusRequest,
+  restoreUnsavedChanges,
 } from "./EditorSlice";
 
 const mockCreateRemix = vi.fn();
@@ -497,6 +498,24 @@ describe("When project has an identifier", () => {
     expect(dispatch.mock.calls[1][0].type).toBe("editor/saveProject/fulfilled");
   });
 
+  test("A rejected save carries the response status", async () => {
+    mockCreateOrUpdateProject.mockImplementationOnce(() =>
+      Promise.reject({ response: { status: 503 } }),
+    );
+    await saveAction(dispatch, () => initialState);
+    expect(dispatch.mock.calls[1][0].type).toBe("editor/saveProject/rejected");
+    expect(dispatch.mock.calls[1][0].payload).toEqual({ status: 503 });
+  });
+
+  test("A save that never reaches the server rejects without a status", async () => {
+    mockCreateOrUpdateProject.mockImplementationOnce(() =>
+      Promise.reject(new Error("Network Error")),
+    );
+    await saveAction(dispatch, () => initialState);
+    expect(dispatch.mock.calls[1][0].type).toBe("editor/saveProject/rejected");
+    expect(dispatch.mock.calls[1][0].payload.status).toBeUndefined();
+  });
+
   test("The saveProject/fulfilled action sets saving to success", async () => {
     const expectedState = {
       project: project,
@@ -949,6 +968,22 @@ describe("initialComponents snapshot", () => {
         content: "print('hello')",
       },
     ]);
+  });
+
+  test("restoreUnsavedChanges keeps the saved snapshot so the changes stay unsaved", () => {
+    const stateWithProject = reducer(undefined, setProject(project));
+    const localProject = {
+      ...project,
+      components: [{ name: "main", extension: "py", content: "# local" }],
+    };
+    const restoredState = reducer(
+      stateWithProject,
+      restoreUnsavedChanges(localProject),
+    );
+    expect(restoredState.project).toEqual(localProject);
+    expect(restoredState.initialComponents).toEqual(
+      stateWithProject.initialComponents,
+    );
   });
 
   test("remixProject/fulfilled updates initialComponents", () => {
