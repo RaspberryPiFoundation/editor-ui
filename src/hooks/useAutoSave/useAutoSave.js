@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent, useRef } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { isEligibleForAutoSave } from "../../utils/save/autoSaveLogic";
+import { restoreUnsavedChanges } from "../../redux/EditorSlice";
 import { createAutoSaveLifecycle } from "../../utils/save/autoSaveLifecycle";
 import { useAutoSaveDebounce } from "./useAutoSaveDebounce";
 import { useAutoSaveNavigationFlush } from "./useAutoSaveNavigationFlush";
@@ -31,6 +32,11 @@ import { useAutoSaveRunDeferral } from "./useAutoSaveRunDeferral";
  * - Navigation flush (pagehide / host API) — useAutoSaveNavigationFlush / autoSaveLifecycle
  *   - Persist unsaved changes before the user leaves, even during throttle
  *   - Warn the user on beforeunload when there are dirty changes that autosave would normally handle
+ * - Failed saves retry with backoff (autoSaveLifecycle), and straight away when the browser
+ *   comes back online (useAutoSaveNavigationFlush)
+ * - Unsaved copy in localStorage (autoSaveLifecycle), so edits survive a refresh while saves fail
+ *   - Restored once after load if the server still has the saved version it was based on,
+ *     without resetting the saved snapshot, so autosave sends it
  *
  * Debounce and throttle work in sequence: debounce waits for a pause in editing before calling
  * requestAutoSave; throttle then limits how often a successful API save can run (at most once
@@ -60,6 +66,7 @@ export const useAutoSave = ({
   const initialProjectInstructions = useSelector(
     (state) => state.editor.initialProjectInstructions,
   );
+  const loading = useSelector((state) => state.editor.loading);
 
   const enabled = enabledProp ?? isEligibleForAutoSave(user, project);
 
@@ -83,7 +90,7 @@ export const useAutoSave = ({
     queued: false, // queue: set when blocked or in throttle
     inFlight: false, // in-flight: blocks new saves; pairs with queue
     lastCompletedAt: null, // throttle: timestamp for 10s window (see below)
-    autosaveRetryUsed: false, // at most one automatic retry after autosave failure
+    failedAttempts: 0, // retry backoff step after autosave failures
   });
   const inFlightSavePromiseRef = useRef(null); // in-flight: await before flush
   const pendingSaveWaitersRef = useRef([]); // queue: wait for Redux save to finish
@@ -120,6 +127,25 @@ export const useAutoSave = ({
   const shouldFlushBeforeNavigation = useEffectEvent(() =>
     lifecycle.shouldFlushBeforeNavigation(),
   );
+
+  // Restore an unsaved copy once per loaded project, if it is based on the saved version.
+  const identifier = project?.identifier;
+  const restoredIdentifierRef = useRef(null);
+  useEffect(() => {
+    if (
+      !enabled ||
+      loading !== "success" ||
+      restoredIdentifierRef.current === identifier
+    ) {
+      return;
+    }
+    restoredIdentifierRef.current = identifier;
+
+    const unsavedProject = lifecycle.getRestorableUnsavedCopy();
+    if (unsavedProject && !lifecycle.hasProjectChanged()) {
+      dispatch(restoreUnsavedChanges(unsavedProject));
+    }
+  }, [enabled, loading, lifecycle, dispatch, identifier]);
 
   // Unblocks flushPendingAutoSave when Redux save leaves "pending"
   // and drains any autosave that was queued while pending.

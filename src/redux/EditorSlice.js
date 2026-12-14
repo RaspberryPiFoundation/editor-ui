@@ -47,7 +47,11 @@ export const syncProject = (actionName) =>
           response = await createRemix(project, accessToken);
           break;
         case "save":
-          response = await createOrUpdateProject(project, accessToken);
+          try {
+            response = await createOrUpdateProject(project, accessToken);
+          } catch (error) {
+            return rejectWithValue({ status: error.response?.status });
+          }
           break;
         case "delete":
           response = await deleteProject(identifier, accessToken);
@@ -277,6 +281,9 @@ const EditorSlice = createSlice({
     },
     setProjectInstructions: (state, action) => {
       state.project.instructions = action.payload;
+    },
+    restoreUnsavedChanges: (state, action) => {
+      state.project = action.payload;
     },
     expireJustLoaded: (state) => {
       state.justLoaded = false;
@@ -538,6 +545,7 @@ export const {
   setHasShownSavePrompt,
   setWebComponent,
   setProject,
+  restoreUnsavedChanges,
   applyScratchProjectIdentifierUpdate,
   setScratchLastSavedTime,
   scratchSaveStarted,
