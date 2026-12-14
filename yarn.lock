@@ -2434,32 +2434,31 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@raspberrypifoundation/design-system-core@npm:^2.7.0":
-  version: 2.7.0
-  resolution: "@raspberrypifoundation/design-system-core@npm:2.7.0"
+"@raspberrypifoundation/design-system-core@npm:^2.8.0":
+  version: 2.8.0
+  resolution: "@raspberrypifoundation/design-system-core@npm:2.8.0"
   dependencies:
     classnames: "npm:^2.3.2"
-  checksum: 10/83cbbb9b576f01a77502328b54eb9390e3154f022ffc5bdf64baf787750efe7778b50872db224aa21b11335ab7427646297a614859094ca5ab34e57b3d8d092e
+  checksum: 10/9cd2ecca010708c4b804dbf823992af35bc05b1fda57cb35edd0d4c7453178352f503eb3de280aac06b35a0503b69fd9e8de14dfdb3c40c0722a6cdb1ee879a8
   languageName: node
   linkType: hard
 
-"@raspberrypifoundation/design-system-react@npm:^2.13.1":
-  version: 2.13.1
-  resolution: "@raspberrypifoundation/design-system-react@npm:2.13.1"
+"@raspberrypifoundation/design-system-react@npm:^2.15.1":
+  version: 2.15.1
+  resolution: "@raspberrypifoundation/design-system-react@npm:2.15.1"
   dependencies:
-    "@raspberrypifoundation/design-system-core": "npm:^2.7.0"
+    "@raspberrypifoundation/design-system-core": "npm:^2.8.0"
     classnames: "npm:^2.5.1"
     lucide-react: "npm:^0.553.0"
   peerDependencies:
     react: ">=18.0.0 <20.0.0"
     react-dom: ">=18.0.0 <20.0.0"
-    react-router-dom: ^6.24.0
   peerDependenciesMeta:
     react:
       optional: false
     react-dom:
       optional: false
-  checksum: 10/29d83556ec038975c400018a628624095c556fd16e83982bcd24ae7b88fcd0019d127c827d540de33a2071ed3159c315eb6457d66dbc5e9b2b2c0b2475c7ed68
+  checksum: 10/51df64e6ad7a444424f3e53f6a9191abf677cc08f7785dca3e166249174d3625d8c06380c54e5508ab573436931f076ba499cc4878b90c533c8b26bdb27eb7f1
   languageName: node
   linkType: hard
 
@@ -2477,7 +2476,7 @@ __metadata:
     "@codemirror/view": "npm:^6.43.12"
     "@hello-pangea/dnd": "npm:^16.2.0"
     "@juggle/resize-observer": "npm:^3.3.1"
-    "@raspberrypifoundation/design-system-react": "npm:^2.13.1"
+    "@raspberrypifoundation/design-system-react": "npm:^2.15.1"
     "@raspberrypifoundation/python-friendly-error-messages": "npm:0.8.0"
     "@raspberrypifoundation/rpf-markdown-core": "npm:^0.2.2"
     "@react-three/drei": "npm:^10.7.8"
