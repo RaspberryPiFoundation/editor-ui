@@ -5,6 +5,7 @@ import { syncProject, setProject } from "../redux/EditorSlice";
 import { createDefaultPythonProject } from "../utils/defaultProjects";
 import { useTranslation } from "react-i18next";
 import { projectHasChangedSinceInitialLoad } from "../utils/projectHelpers";
+import { getProjectCacheRules } from "../utils/projectCache";
 
 export const useProject = ({
   reactAppApiEndpoint = null,
@@ -23,13 +24,11 @@ export const useProject = ({
   const saving = useSelector((state) => state.editor.saving);
   const isEmbedded = useSelector((state) => state.editor.isEmbedded);
   const isBrowserPreview = useSelector((state) => state.editor.browserPreview);
-  const browserPreviewFromQuery =
-    new URLSearchParams(window.location.search).get("browserPreview") ===
-    "true";
-  const isEmbeddedMode = embedded || isEmbedded;
-  const canUseBrowserPreviewCache =
-    isBrowserPreview || (embedded && browserPreviewFromQuery);
-  const shouldSkipCache = isEmbeddedMode && !canUseBrowserPreviewCache;
+  const { canUseBrowserPreviewCache, shouldSkipCache } = getProjectCacheRules({
+    embedded,
+    isEmbedded,
+    isBrowserPreview,
+  });
   const project = useSelector((state) => state.editor.project);
   const initialComponents = useSelector(
     (state) => state.editor.initialComponents,
