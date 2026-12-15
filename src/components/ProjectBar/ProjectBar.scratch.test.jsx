@@ -328,7 +328,7 @@ describe("Additional Scratch manual save states", () => {
     expect(postMessageToScratchIframe).not.toHaveBeenCalled();
   });
 
-  test("does not show save for logged-out Scratch users", () => {
+  test("shows log in to save, not save, for logged-out Scratch users", () => {
     renderScratchProjectBar({
       editor: {
         project: scratchProject,
@@ -336,7 +336,26 @@ describe("Additional Scratch manual save states", () => {
     });
 
     expect(screen.queryByText("header.save")).not.toBeInTheDocument();
-    expect(screen.queryByText("header.loginToSave")).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "header.loginToSave" }),
+    ).toBeInTheDocument();
+  });
+
+  test("clicking log in to save dispatches the same events as Python and Web", () => {
+    const logInHandler = vi.fn();
+    document.addEventListener("editor-logIn", logInHandler);
+    renderScratchProjectBar({
+      editor: {
+        project: scratchProject,
+      },
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "header.loginToSave" }));
+
+    expect(logInHandler).toHaveBeenCalledTimes(1);
+    expect(saveTriggeredHandler).toHaveBeenCalledWith({ loggedIn: false });
+    expect(postMessageToScratchIframe).not.toHaveBeenCalled();
+    document.removeEventListener("editor-logIn", logInHandler);
   });
 });
 

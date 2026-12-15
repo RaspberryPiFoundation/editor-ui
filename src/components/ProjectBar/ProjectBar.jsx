@@ -66,10 +66,19 @@ const ProjectBar = ({ nameEditable = true }) => {
           size="small"
         />
         {isScratchProject ? (
-          <ScratchProjectBarActions
-            canSave={Boolean(user && canEdit)}
-            iconOnly={!showActionText}
-          />
+          <>
+            {!user && canEdit && (
+              <SaveButton
+                iconOnly={!showActionText}
+                iconPosition="right"
+                size="small"
+              />
+            )}
+            <ScratchProjectBarActions
+              canSave={Boolean(user && canEdit)}
+              iconOnly={!showActionText}
+            />
+          </>
         ) : (
           <>
             {!projectOwner && canEdit && (
