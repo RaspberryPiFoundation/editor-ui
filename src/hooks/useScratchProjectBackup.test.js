@@ -55,14 +55,14 @@ const sendScratchMessage = async (data) => {
 };
 
 const renderBackupHook = (props = {}) =>
-  renderHook(() =>
-    useScratchProjectBackup({
+  renderHook((hookProps) => useScratchProjectBackup(hookProps), {
+    initialProps: {
       user: null,
       project: scratchProject,
       hasShownSavePrompt: false,
       ...props,
-    }),
-  );
+    },
+  });
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -260,8 +260,7 @@ describe("after logging in with awaitingSave set", () => {
 });
 
 describe("owner with autosave", () => {
-  test("does not back up or restore", async () => {
-    getScratchProjectBackup.mockResolvedValue(snapshot);
+  test("does not back up", async () => {
     renderBackupHook({ user: ownerUser });
 
     await sendScratchMessage({ type: "scratch-gui-project-changed" });
@@ -270,11 +269,111 @@ describe("owner with autosave", () => {
       type: "scratch-gui-project-snapshot",
       project: snapshot,
     });
-    await sendScratchMessage({ type: "scratch-gui-project-loaded" });
 
     expect(setScratchProjectBackup).not.toHaveBeenCalled();
-    expect(getScratchProjectBackup).not.toHaveBeenCalled();
     expect(postMessageToScratchIframe).not.toHaveBeenCalled();
+  });
+
+  test("restores a backup made while logged out, like Python", async () => {
+    getScratchProjectBackup.mockResolvedValue(snapshot);
+    renderBackupHook({ user: ownerUser });
+
+    await sendScratchMessage({ type: "scratch-gui-project-loaded" });
+
+    expect(postMessageToScratchIframe).toHaveBeenCalledWith({
+      type: "scratch-gui-restore-project",
+      project: snapshot,
+    });
+  });
+
+  test("saves the restored backup after logging in", async () => {
+    localStorage.setItem("awaitingSave", "true");
+    getScratchProjectBackup.mockResolvedValue(snapshot);
+    renderBackupHook({ user: ownerUser });
+
+    await sendScratchMessage({ type: "scratch-gui-project-loaded" });
+    await sendScratchMessage({ type: "scratch-gui-project-restored" });
+
+    expect(postMessageToScratchIframe.mock.calls).toEqual([
+      [{ type: "scratch-gui-restore-project", project: snapshot }],
+      [{ type: "scratch-gui-save" }],
+    ]);
+    expect(localStorage.getItem("awaitingSave")).toBeNull();
+  });
+});
+
+describe("when the project changes during the backup read", () => {
+  test("does not restore the old project's backup", async () => {
+    let resolveBackup;
+    getScratchProjectBackup.mockReturnValue(
+      new Promise((resolve) => {
+        resolveBackup = resolve;
+      }),
+    );
+    const { rerender } = renderBackupHook();
+
+    await sendScratchMessage({ type: "scratch-gui-project-loaded" });
+    rerender({
+      user: null,
+      project: { ...scratchProject, identifier: "another-project" },
+      hasShownSavePrompt: false,
+    });
+    await act(async () => resolveBackup(snapshot));
+
+    expect(postMessageToScratchIframe).not.toHaveBeenCalled();
+  });
+
+  test("does not restore after the hook is cleaned up", async () => {
+    let resolveBackup;
+    getScratchProjectBackup.mockReturnValue(
+      new Promise((resolve) => {
+        resolveBackup = resolve;
+      }),
+    );
+    const { unmount } = renderBackupHook();
+
+    await sendScratchMessage({ type: "scratch-gui-project-loaded" });
+    unmount();
+    await act(async () => resolveBackup(snapshot));
+
+    expect(postMessageToScratchIframe).not.toHaveBeenCalled();
+  });
+});
+
+describe("when login finishes after the project has loaded", () => {
+  beforeEach(() => {
+    localStorage.setItem("awaitingSave", "true");
+  });
+
+  test("remixes once the user arrives", async () => {
+    const { rerender } = renderBackupHook();
+
+    await sendScratchMessage({ type: "scratch-gui-project-loaded" });
+    expect(postMessageToScratchIframe).not.toHaveBeenCalled();
+
+    rerender({ user, project: scratchProject, hasShownSavePrompt: false });
+
+    expect(postMessageToScratchIframe).toHaveBeenCalledWith({
+      type: "scratch-gui-remix",
+    });
+    expect(localStorage.getItem("awaitingSave")).toBeNull();
+  });
+
+  test("waits for the restore to finish before remixing", async () => {
+    getScratchProjectBackup.mockResolvedValue(snapshot);
+    const { rerender } = renderBackupHook();
+
+    await sendScratchMessage({ type: "scratch-gui-project-loaded" });
+    rerender({ user, project: scratchProject, hasShownSavePrompt: false });
+    expect(postMessageToScratchIframe).not.toHaveBeenCalledWith({
+      type: "scratch-gui-remix",
+    });
+
+    await sendScratchMessage({ type: "scratch-gui-project-restored" });
+
+    expect(postMessageToScratchIframe).toHaveBeenCalledWith({
+      type: "scratch-gui-remix",
+    });
   });
 });
 

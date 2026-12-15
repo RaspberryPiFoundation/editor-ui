@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { showSavePromptOnce } from "../utils/savePrompt";
 import { isOwner } from "../utils/projectHelpers";
@@ -64,6 +64,26 @@ export const useScratchProjectBackup = ({
     user,
   };
   const backupKeyRef = useRef(null);
+  const projectReadyRef = useRef(false);
+  const completeAwaitingSave = useCallback(() => {
+    const { user, shouldRemixOnSave, projectOwner } = stateRef.current;
+    if (!user || !localStorage.getItem("awaitingSave")) {
+      return;
+    }
+
+    if (shouldRemixOnSave) {
+      postMessageToScratchIframe({ type: "scratch-gui-remix" });
+    } else if (projectOwner) {
+      postMessageToScratchIframe({ type: "scratch-gui-save" });
+    }
+    localStorage.removeItem("awaitingSave");
+  }, []);
+
+  useEffect(() => {
+    if (active && user && projectReadyRef.current) {
+      completeAwaitingSave();
+    }
+  }, [active, user, completeAwaitingSave]);
 
   useEffect(() => {
     if (!active) {
@@ -72,19 +92,11 @@ export const useScratchProjectBackup = ({
 
     const allowedOrigin = getScratchAllowedOrigin();
     let debounceTimeout = null;
+    let disposed = false;
 
-    const completeAwaitingSave = () => {
-      const { user, shouldRemixOnSave, projectOwner } = stateRef.current;
-      if (!user || !localStorage.getItem("awaitingSave")) {
-        return;
-      }
-
-      if (shouldRemixOnSave) {
-        postMessageToScratchIframe({ type: "scratch-gui-remix" });
-      } else if (projectOwner) {
-        postMessageToScratchIframe({ type: "scratch-gui-save" });
-      }
-      localStorage.removeItem("awaitingSave");
+    const markProjectReady = () => {
+      projectReadyRef.current = true;
+      completeAwaitingSave();
     };
 
     const handleProjectChanged = () => {
@@ -114,14 +126,18 @@ export const useScratchProjectBackup = ({
     };
 
     const handleProjectLoaded = async () => {
-      const { backupEnabled, canRestore, identifier } = stateRef.current;
-      const backup =
-        backupEnabled && canRestore
-          ? await getScratchProjectBackup(identifier).catch(() => undefined)
-          : undefined;
+      projectReadyRef.current = false;
+      const { canRestore, identifier } = stateRef.current;
+      const backup = canRestore
+        ? await getScratchProjectBackup(identifier).catch(() => undefined)
+        : undefined;
+
+      if (disposed || stateRef.current.identifier !== identifier) {
+        return;
+      }
 
       if (!backup) {
-        completeAwaitingSave();
+        markProjectReady();
         return;
       }
 
@@ -156,7 +172,7 @@ export const useScratchProjectBackup = ({
           handleProjectLoaded();
           break;
         case "scratch-gui-project-restored":
-          completeAwaitingSave();
+          markProjectReady();
           break;
         case "scratch-gui-saving-succeeded":
         case "scratch-gui-remixing-succeeded":
@@ -169,8 +185,10 @@ export const useScratchProjectBackup = ({
 
     window.addEventListener("message", handleMessage);
     return () => {
+      disposed = true;
+      projectReadyRef.current = false;
       window.removeEventListener("message", handleMessage);
       clearTimeout(debounceTimeout);
     };
-  }, [active, dispatch]);
+  }, [active, dispatch, completeAwaitingSave]);
 };
