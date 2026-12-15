@@ -29,6 +29,8 @@ const ScratchIntegrationHOC = function (WrappedComponent) {
       this.handleMessage = this.handleMessage.bind(this);
       this.handleDownload = this.handleDownload.bind(this);
       this.handleUpload = this.handleUpload.bind(this);
+      this.handleGetProject = this.handleGetProject.bind(this);
+      this.handleRestoreProject = this.handleRestoreProject.bind(this);
       this.handleRemix = this.handleRemix.bind(this);
       this.handleUpdateLocale = this.handleUpdateLocale.bind(this);
       this.handleSave = this.handleSave.bind(this);
@@ -72,6 +74,7 @@ const ScratchIntegrationHOC = function (WrappedComponent) {
 
       if (projectMarkedUnchanged || (loadJustFinished && !projectChanged)) {
         this.loadSettled = true;
+        postScratchGuiEvent("scratch-gui-project-loaded");
       }
     }
     componentWillUnmount() {
@@ -109,6 +112,12 @@ const ScratchIntegrationHOC = function (WrappedComponent) {
         case "scratch-gui-upload":
           this.handleUpload(event);
           break;
+        case "scratch-gui-get-project":
+          this.handleGetProject();
+          break;
+        case "scratch-gui-restore-project":
+          this.handleRestoreProject(event);
+          break;
         case "scratch-gui-remix":
           this.handleRemix(event);
           break;
@@ -132,15 +141,28 @@ const ScratchIntegrationHOC = function (WrappedComponent) {
         saveAs(content, filename);
       });
     }
-    handleUpload(event) {
-      const file = event.data.file;
-      file
+    loadProjectFile(file) {
+      return file
         ?.arrayBuffer()
         ?.then((arrayBuffer) => this.props.loadProject(arrayBuffer))
         ?.then(() => {
           this.loadSettled = true;
-          this.handleProjectChanged();
         });
+    }
+    handleUpload(event) {
+      this.loadProjectFile(event.data.file)?.then(() =>
+        this.handleProjectChanged(),
+      );
+    }
+    handleGetProject() {
+      this.props.saveProjectSb3().then((project) => {
+        postScratchGuiEvent("scratch-gui-project-snapshot", { project });
+      });
+    }
+    handleRestoreProject(event) {
+      this.loadProjectFile(event.data.project)?.then(() =>
+        postScratchGuiEvent("scratch-gui-project-restored"),
+      );
     }
     handleUpdateLocale(event) {
       const locale = toScratchLocale(event.data.locale);
