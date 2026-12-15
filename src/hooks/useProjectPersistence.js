@@ -6,6 +6,7 @@ import { isEligibleForAutoSave } from "../utils/save/autoSaveLogic";
 import { useAutoSave } from "./useAutoSave";
 import { useLocalProjectBackup } from "./useLocalProjectBackup";
 import { usePreviewMode } from "./usePreviewMode";
+import { useScratchProjectBackup } from "./useScratchProjectBackup";
 
 /**
  * Project persistence orchestration.
@@ -18,6 +19,9 @@ import { usePreviewMode } from "./usePreviewMode";
  *
  * On explicit Save (saveTriggered / awaitingSave): manual save or remix via syncProject,
  * skipped in preview mode.
+ *
+ * Scratch keeps its code in the iframe, so useScratchProjectBackup handles its
+ * local backup and awaitingSave instead.
  */
 export const useProjectPersistence = ({
   user,
@@ -27,6 +31,7 @@ export const useProjectPersistence = ({
   saveTriggered,
   reactAppApiEndpoint,
   loadRemix = true,
+  loadCache = true,
 }) => {
   const dispatch = useDispatch();
   const previewMode = usePreviewMode();
@@ -50,9 +55,23 @@ export const useProjectPersistence = ({
     hasShownSavePrompt,
   });
 
+  useScratchProjectBackup({
+    enabled: persistEnabled,
+    user,
+    project,
+    hasShownSavePrompt,
+    loadCache,
+  });
+
+  const isScratchProject = project?.project_type === "code_editor_scratch";
+
   useEffect(() => {
     const saveProject = async () => {
-      if (previewMode || Object.keys(project).length === 0) {
+      if (
+        previewMode ||
+        isScratchProject ||
+        Object.keys(project).length === 0
+      ) {
         return;
       }
 
@@ -88,6 +107,7 @@ export const useProjectPersistence = ({
     saveProject();
   }, [
     previewMode,
+    isScratchProject,
     saveTriggered,
     project,
     user,

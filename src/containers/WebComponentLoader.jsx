@@ -194,6 +194,7 @@ const WebComponentLoader = (props) => {
     hasShownSavePrompt: hasShownSavePrompt || !showSavePrompt,
     saveTriggered,
     loadRemix: loadRemix && !loadRemixDisabled,
+    loadCache,
   });
 
   useEffect(() => {
