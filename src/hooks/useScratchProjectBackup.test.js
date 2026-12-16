@@ -194,6 +194,17 @@ describe("restoring follows the same cache rules as Python and Web", () => {
     expect(postMessageToScratchIframe).toHaveBeenCalledWith(restoreMessage);
   });
 
+  test("restores when embedded with a browserPreview query", async () => {
+    window.history.pushState({}, "", "?browserPreview=true");
+    mockIsEmbedded = true;
+    renderBackupHook({ embedded: true });
+
+    await sendScratchMessage({ type: "scratch-gui-project-loaded" });
+
+    expect(postMessageToScratchIframe).toHaveBeenCalledWith(restoreMessage);
+    window.history.pushState({}, "", "/");
+  });
+
   test("still backs up when load_cache is false", async () => {
     renderBackupHook({ loadCache: false });
 

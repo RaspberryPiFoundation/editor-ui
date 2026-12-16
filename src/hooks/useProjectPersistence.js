@@ -32,6 +32,7 @@ export const useProjectPersistence = ({
   reactAppApiEndpoint,
   loadRemix = true,
   loadCache = true,
+  embedded = false,
 }) => {
   const dispatch = useDispatch();
   const previewMode = usePreviewMode();
@@ -61,6 +62,7 @@ export const useProjectPersistence = ({
     project,
     hasShownSavePrompt,
     loadCache,
+    embedded,
   });
 
   const isScratchProject = project?.project_type === "code_editor_scratch";

@@ -304,6 +304,7 @@ describe("When no user is in state", () => {
         saveTriggered: false,
         reactAppApiEndpoint: "http://localhost:3009",
         loadCache: true,
+        embedded: false,
       });
     });
 
@@ -587,6 +588,7 @@ describe("When user is in state", () => {
           justLoaded: false,
           saveTriggered: false,
           loadCache: true,
+          embedded: false,
         });
       });
 

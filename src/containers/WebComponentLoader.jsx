@@ -195,6 +195,7 @@ const WebComponentLoader = (props) => {
     saveTriggered,
     loadRemix: loadRemix && !loadRemixDisabled,
     loadCache,
+    embedded,
   });
 
   useEffect(() => {

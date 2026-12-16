@@ -29,6 +29,7 @@ export const useScratchProjectBackup = ({
   project = {},
   hasShownSavePrompt,
   loadCache = true,
+  embedded = false,
 }) => {
   const dispatch = useDispatch();
   const scratchIframeProjectIdentifier = useSelector(
@@ -37,7 +38,7 @@ export const useScratchProjectBackup = ({
   const isEmbedded = useSelector((state) => state.editor?.isEmbedded);
   const isBrowserPreview = useSelector((state) => state.editor?.browserPreview);
   const { shouldSkipCache } = getProjectCacheRules({
-    embedded: isEmbedded,
+    embedded,
     isEmbedded,
     isBrowserPreview,
   });
