@@ -159,6 +159,15 @@ export const useScratchProjectBackup = ({
       deleteScratchProjectBackup(backupKey).catch(() => {});
     };
 
+    const handleRestoreFailed = () => {
+      const backupKey = backupKeyRef.current;
+      backupKeyRef.current = null;
+      if (backupKey) {
+        deleteScratchProjectBackup(backupKey).catch(() => {});
+      }
+      markProjectReady();
+    };
+
     const handleMessage = (event) => {
       if (event.origin !== allowedOrigin) return;
 
@@ -174,6 +183,9 @@ export const useScratchProjectBackup = ({
           break;
         case "scratch-gui-project-restored":
           markProjectReady();
+          break;
+        case "scratch-gui-project-restore-failed":
+          handleRestoreFailed();
           break;
         case "scratch-gui-saving-succeeded":
         case "scratch-gui-remixing-succeeded":

@@ -239,6 +239,20 @@ describe("after logging in with awaitingSave set", () => {
     expect(localStorage.getItem("awaitingSave")).toBeNull();
   });
 
+  test("deletes a backup that fails to restore and still remixes", async () => {
+    getScratchProjectBackup.mockResolvedValue(snapshot);
+    renderBackupHook({ user });
+
+    await sendScratchMessage({ type: "scratch-gui-project-loaded" });
+    await sendScratchMessage({ type: "scratch-gui-project-restore-failed" });
+
+    expect(deleteScratchProjectBackup).toHaveBeenCalledWith("starter-project");
+    expect(postMessageToScratchIframe).toHaveBeenCalledWith({
+      type: "scratch-gui-remix",
+    });
+    expect(localStorage.getItem("awaitingSave")).toBeNull();
+  });
+
   test("remixes straight away when there is no backup", async () => {
     renderBackupHook({ user });
 

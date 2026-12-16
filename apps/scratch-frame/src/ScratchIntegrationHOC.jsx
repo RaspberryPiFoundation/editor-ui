@@ -26,6 +26,7 @@ const ScratchIntegrationHOC = function (WrappedComponent) {
       super(props);
 
       this.loadSettled = false;
+      this.restoringProject = false;
       this.handleMessage = this.handleMessage.bind(this);
       this.handleDownload = this.handleDownload.bind(this);
       this.handleUpload = this.handleUpload.bind(this);
@@ -160,9 +161,17 @@ const ScratchIntegrationHOC = function (WrappedComponent) {
       });
     }
     handleRestoreProject(event) {
-      this.loadProjectFile(event.data.project)?.then(() =>
-        postScratchGuiEvent("scratch-gui-project-restored"),
-      );
+      this.restoringProject = true;
+      Promise.resolve(this.loadProjectFile(event.data.project))
+        // Blockly fires the load's change events on a later tick.
+        .then(() => new Promise((resolve) => setTimeout(resolve)))
+        .then(
+          () => postScratchGuiEvent("scratch-gui-project-restored"),
+          () => postScratchGuiEvent("scratch-gui-project-restore-failed"),
+        )
+        .finally(() => {
+          this.restoringProject = false;
+        });
     }
     handleUpdateLocale(event) {
       const locale = toScratchLocale(event.data.locale);
@@ -179,7 +188,7 @@ const ScratchIntegrationHOC = function (WrappedComponent) {
       this.props.onClickSave();
     }
     handleProjectChanged() {
-      if (!this.loadSettled) {
+      if (!this.loadSettled || this.restoringProject) {
         return;
       }
 

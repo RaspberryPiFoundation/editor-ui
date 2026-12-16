@@ -229,6 +229,65 @@ describe("ScratchIntegrationHOC", () => {
     });
   });
 
+  describe("scratch-gui-restore-project changes and failures", () => {
+    const sendRestore = (project) =>
+      window.dispatchEvent(
+        new MessageEvent("message", {
+          origin: allowedOrigin,
+          data: { type: "scratch-gui-restore-project", project },
+        }),
+      );
+
+    it("does not post project-changed for changes caused by the restore", async () => {
+      const project = {
+        arrayBuffer: vi.fn().mockResolvedValue(new ArrayBuffer(8)),
+      };
+      mockLoadProject.mockImplementation(async () => {
+        getVmHandler("PROJECT_CHANGED")();
+      });
+
+      render(
+        React.createElement(Provider, { store }, React.createElement(Wrapped)),
+      );
+      sendRestore(project);
+
+      await waitFor(() => {
+        expect(postScratchGuiEvent).toHaveBeenCalledWith(
+          "scratch-gui-project-restored",
+        );
+      });
+      expect(postScratchGuiEvent).not.toHaveBeenCalledWith(
+        "scratch-gui-project-changed",
+      );
+
+      getVmHandler("PROJECT_CHANGED")();
+      expect(postScratchGuiEvent).toHaveBeenCalledWith(
+        "scratch-gui-project-changed",
+      );
+    });
+
+    it("posts restore-failed when the project cannot be loaded", async () => {
+      const project = {
+        arrayBuffer: vi.fn().mockResolvedValue(new ArrayBuffer(8)),
+      };
+      mockLoadProject.mockRejectedValue(new Error("corrupt"));
+
+      render(
+        React.createElement(Provider, { store }, React.createElement(Wrapped)),
+      );
+      sendRestore(project);
+
+      await waitFor(() => {
+        expect(postScratchGuiEvent).toHaveBeenCalledWith(
+          "scratch-gui-project-restore-failed",
+        );
+      });
+      expect(postScratchGuiEvent).not.toHaveBeenCalledWith(
+        "scratch-gui-project-restored",
+      );
+    });
+  });
+
   describe("project loaded", () => {
     it("posts project-loaded once the initial load has settled", () => {
       render(
