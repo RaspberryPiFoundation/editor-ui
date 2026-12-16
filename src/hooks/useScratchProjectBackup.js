@@ -128,6 +128,7 @@ export const useScratchProjectBackup = ({
 
     const handleProjectLoaded = async () => {
       projectReadyRef.current = false;
+      backupKeyRef.current = null;
       const { canRestore, identifier } = stateRef.current;
       const backup = canRestore
         ? await getScratchProjectBackup(identifier).catch(() => undefined)

@@ -36,6 +36,11 @@ describe("scratchIframe", () => {
       expect(document.querySelector).toHaveBeenCalledWith("editor-wc");
       expect(result).toBe(mockContentWindow);
     });
+
+    it("returns undefined when the Scratch iframe is not rendered", () => {
+      mockShadowQuerySelector.mockReturnValue(null);
+      expect(getScratchIframeContentWindow()).toBeUndefined();
+    });
   });
 
   describe("postMessageToScratchIframe", () => {
@@ -60,6 +65,13 @@ describe("scratchIframe", () => {
         message,
         "https://scratch-frame.example.com",
       );
+    });
+
+    it("does nothing when the Scratch iframe is not rendered", () => {
+      mockShadowQuerySelector.mockReturnValue(null);
+      expect(() =>
+        postMessageToScratchIframe({ type: "scratch-gui-get-project" }),
+      ).not.toThrow();
     });
 
     it("uses only the origin when REACT_APP_SCRATCH_FRAME_URL includes a path", () => {

@@ -348,6 +348,24 @@ describe("when the project changes during the backup read", () => {
     expect(postMessageToScratchIframe).not.toHaveBeenCalled();
   });
 
+  test("does not delete the old project's backup when a new project saves", async () => {
+    const { rerender } = renderBackupHook();
+
+    await sendScratchMessage({
+      type: "scratch-gui-project-snapshot",
+      project: snapshot,
+    });
+    rerender({
+      user: null,
+      project: { ...scratchProject, identifier: "another-project" },
+      hasShownSavePrompt: false,
+    });
+    await sendScratchMessage({ type: "scratch-gui-project-loaded" });
+    await sendScratchMessage({ type: "scratch-gui-saving-succeeded" });
+
+    expect(deleteScratchProjectBackup).not.toHaveBeenCalled();
+  });
+
   test("does not restore after the hook is cleaned up", async () => {
     let resolveBackup;
     getScratchProjectBackup.mockReturnValue(
