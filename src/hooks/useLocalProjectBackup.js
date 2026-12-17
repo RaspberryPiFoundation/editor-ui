@@ -2,8 +2,8 @@ import { useEffect, useRef } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { projectHasChangedSinceInitialLoad } from "../utils/projectHelpers";
 import { isEligibleForAutoSave } from "../utils/save/autoSaveLogic";
-import { expireJustLoaded, setHasShownSavePrompt } from "../redux/EditorSlice";
-import { showLoginPrompt, showSavePrompt } from "../utils/Notifications";
+import { expireJustLoaded } from "../redux/EditorSlice";
+import { showSavePromptOnce } from "../utils/savePrompt";
 import { getAutosaveDebounceMs } from "../utils/save/autoSaveScheduling";
 
 export const persistProjectToLocalStorage = (project) => {
@@ -73,10 +73,7 @@ export const useLocalProjectBackup = ({
           return;
         }
       }
-      if (!hasShownSavePrompt) {
-        user ? showSavePrompt() : showLoginPrompt();
-        dispatch(setHasShownSavePrompt());
-      }
+      showSavePromptOnce({ user, hasShownSavePrompt, dispatch });
       persistProjectToLocalStorage(project);
     }, localBackupDebounceMs);
 

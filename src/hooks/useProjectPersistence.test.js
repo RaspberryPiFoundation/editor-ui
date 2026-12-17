@@ -572,6 +572,24 @@ describe("When logged in", () => {
 
       localStorage.removeItem("awaitingSave");
     });
+
+    test("Leaves Scratch projects to the Scratch save flow when awaitingSave is set", async () => {
+      localStorage.setItem("awaitingSave", "true");
+
+      renderHook(() =>
+        useProjectPersistence({
+          user: user2,
+          project: { ...project, project_type: "code_editor_scratch" },
+          saveTriggered: false,
+        }),
+      );
+      vi.runAllTimers();
+      expect(syncProject).not.toHaveBeenCalledWith("save");
+      expect(syncProject).not.toHaveBeenCalledWith("remix");
+      expect(localStorage.getItem("awaitingSave")).toBe("true");
+
+      localStorage.removeItem("awaitingSave");
+    });
   });
 });
 

@@ -1,7 +1,7 @@
 export const getScratchIframeContentWindow = () => {
   const webComponent = document.querySelector("editor-wc");
-  return webComponent.shadowRoot.querySelector("iframe[title='Scratch']")
-    .contentWindow;
+  return webComponent?.shadowRoot?.querySelector("iframe[title='Scratch']")
+    ?.contentWindow;
 };
 
 export const getScratchAllowedOrigin = () => {
@@ -11,7 +11,7 @@ export const getScratchAllowedOrigin = () => {
 
 export const postMessageToScratchIframe = (message) => {
   const allowedOrigin = getScratchAllowedOrigin();
-  getScratchIframeContentWindow().postMessage(message, allowedOrigin);
+  getScratchIframeContentWindow()?.postMessage(message, allowedOrigin);
 };
 
 export const shouldRemixScratchProjectOnSave = ({

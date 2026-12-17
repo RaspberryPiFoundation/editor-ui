@@ -176,6 +176,150 @@ describe("ScratchIntegrationHOC", () => {
     });
   });
 
+  describe("scratch-gui-get-project message", () => {
+    it("posts the project as an sb3 snapshot", async () => {
+      const project = new Blob(["x"]);
+      mockSaveProjectSb3.mockResolvedValue(project);
+
+      render(
+        React.createElement(Provider, { store }, React.createElement(Wrapped)),
+      );
+
+      window.dispatchEvent(
+        new MessageEvent("message", {
+          origin: allowedOrigin,
+          data: { type: "scratch-gui-get-project" },
+        }),
+      );
+
+      await waitFor(() => {
+        expect(postScratchGuiEvent).toHaveBeenCalledWith(
+          "scratch-gui-project-snapshot",
+          { project },
+        );
+      });
+    });
+  });
+
+  describe("scratch-gui-restore-project message", () => {
+    it("loads the project and posts project-restored", async () => {
+      const arrayBuffer = new ArrayBuffer(8);
+      const project = {
+        arrayBuffer: vi.fn().mockResolvedValue(arrayBuffer),
+      };
+      mockLoadProject.mockResolvedValue();
+
+      render(
+        React.createElement(Provider, { store }, React.createElement(Wrapped)),
+      );
+
+      window.dispatchEvent(
+        new MessageEvent("message", {
+          origin: allowedOrigin,
+          data: { type: "scratch-gui-restore-project", project },
+        }),
+      );
+
+      await waitFor(() => {
+        expect(mockLoadProject).toHaveBeenCalledWith(arrayBuffer);
+        expect(postScratchGuiEvent).toHaveBeenCalledWith(
+          "scratch-gui-project-restored",
+        );
+      });
+    });
+  });
+
+  describe("scratch-gui-restore-project changes and failures", () => {
+    const sendRestore = (project) =>
+      window.dispatchEvent(
+        new MessageEvent("message", {
+          origin: allowedOrigin,
+          data: { type: "scratch-gui-restore-project", project },
+        }),
+      );
+
+    it("does not post project-changed for changes caused by the restore", async () => {
+      const project = {
+        arrayBuffer: vi.fn().mockResolvedValue(new ArrayBuffer(8)),
+      };
+      mockLoadProject.mockImplementation(async () => {
+        getVmHandler("PROJECT_CHANGED")();
+      });
+
+      render(
+        React.createElement(Provider, { store }, React.createElement(Wrapped)),
+      );
+      sendRestore(project);
+
+      await waitFor(() => {
+        expect(postScratchGuiEvent).toHaveBeenCalledWith(
+          "scratch-gui-project-restored",
+        );
+      });
+      expect(postScratchGuiEvent).not.toHaveBeenCalledWith(
+        "scratch-gui-project-changed",
+      );
+
+      getVmHandler("PROJECT_CHANGED")();
+      expect(postScratchGuiEvent).toHaveBeenCalledWith(
+        "scratch-gui-project-changed",
+      );
+    });
+
+    it("posts restore-failed when the project cannot be loaded", async () => {
+      const project = {
+        arrayBuffer: vi.fn().mockResolvedValue(new ArrayBuffer(8)),
+      };
+      mockLoadProject.mockRejectedValue(new Error("corrupt"));
+
+      render(
+        React.createElement(Provider, { store }, React.createElement(Wrapped)),
+      );
+      sendRestore(project);
+
+      await waitFor(() => {
+        expect(postScratchGuiEvent).toHaveBeenCalledWith(
+          "scratch-gui-project-restore-failed",
+        );
+      });
+      expect(postScratchGuiEvent).not.toHaveBeenCalledWith(
+        "scratch-gui-project-restored",
+      );
+    });
+  });
+
+  describe("project loaded", () => {
+    it("posts project-loaded once the initial load has settled", () => {
+      render(
+        React.createElement(Provider, { store }, React.createElement(Wrapped)),
+      );
+
+      expect(postScratchGuiEvent).toHaveBeenCalledWith(
+        "scratch-gui-project-loaded",
+      );
+    });
+
+    it("does not post project-loaded while the project is loading", () => {
+      const loadingStore = createStore({
+        vm: mockVm,
+        projectState: { loadingState: "LOADING_VM_WITH_ID" },
+        projectChanged: false,
+      });
+
+      render(
+        React.createElement(
+          Provider,
+          { store: loadingStore },
+          React.createElement(Wrapped),
+        ),
+      );
+
+      expect(postScratchGuiEvent).not.toHaveBeenCalledWith(
+        "scratch-gui-project-loaded",
+      );
+    });
+  });
+
   describe("scratch-gui-upload message", () => {
     it("calls loadProject with arrayBuffer from event.data.file", async () => {
       const arrayBuffer = new ArrayBuffer(8);
