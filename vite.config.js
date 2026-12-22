@@ -193,6 +193,7 @@ export default defineConfig(async ({ mode }) => {
     server: {
       host: true,
       port: 3011,
+      allowedHosts: ["host.docker.internal"],
       headers: sharedCrossOriginIsolationHeaders,
     },
     preview: {
